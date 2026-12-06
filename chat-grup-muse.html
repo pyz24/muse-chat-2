@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Multi Muse — Chat Grup 4ever</title>
+<meta name="description" content="Chat grup 4ever.ai.id: Afis, Jirayut, When, dan Prabowo.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#008069">
+<link rel="manifest" href="/chat-grup-muse.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Multi Muse">
+<script>
+/* PWA: pakai service worker yang sama dengan 4ever Musik (/sw.js, tidak diubah) supaya halaman ini bisa di-install */
+if('serviceWorker' in navigator){
+  /* kunjungan pertama: begitu sw.js mengambil alih, ambil halaman ini sekali lagi supaya tersimpan untuk dibuka offline */
+  if(!navigator.serviceWorker.controller)navigator.serviceWorker.addEventListener('controllerchange',function(){fetch(location.pathname).catch(function(){});},{once:true});
+  window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(function(){});});
+}
+</script>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+  /* Desain ala GRUP WHATSAPP (permintaan Afis 6 Des 2026 — pola tampilannya saja;
+     logo/nama WhatsApp tidak disalin; branding tetap "Multi Muse" 4ever.
+     TIDAK ada klaim enkripsi end-to-end — chat ini tidak terenkripsi.) */
+  :root {
+    --wa: #008069; --wa-d: #00a884;
+    --bg: #efeae2; --ink: #111b21; --mute: #667781; --meta: #8696a0;
+    --own: #d9fdd3; --other: #ffffff; --card: #ffffff; --line: #e9edef;
+    --comp: #f0f2f5; --input: #ffffff; --sel: #f0f2f5;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); font-size: 16px; line-height: 1.5;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden; display: flex; flex-direction: column; }
+  body.dark { --bg: #0b141a; --ink: #e9edef; --mute: #8696a0; --meta: #8696a0;
+    --own: #005c4b; --other: #202c33; --card: #111b21; --line: #222d34;
+    --comp: #111b21; --input: #202c33; --sel: #202c33; }
+  a { color: inherit; }
+  .mute { color: var(--mute); }
+
+  /* Header hijau ala WA: kembali, avatar grup, nama + status, titik tiga */
+  .wa-head { position: sticky; top: 0; z-index: 50; background: var(--wa); color: #fff;
+    display: flex; align-items: center; gap: 2px; padding: calc(8px + env(safe-area-inset-top)) 6px 8px; }
+  body.dark .wa-head { background: #111b21; }
+  .back { color: #fff; text-decoration: none; font-size: 30px; line-height: 1; padding: 2px 6px; flex: none; }
+  .ginfo { flex: 1; display: flex; align-items: center; gap: 10px; background: none; border: 0; color: #fff;
+    cursor: pointer; text-align: left; min-width: 0; padding: 2px 4px; font: inherit; }
+  .gav { width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.25); display: flex;
+    align-items: center; justify-content: center; font-weight: 700; font-size: 20px; flex: none; }
+  .gtext { display: flex; flex-direction: column; min-width: 0; }
+  .gname { font-weight: 700; font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gsub { font-size: 12.5px; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gsub.err { color: #ffb4ab; }
+  .dots { background: none; border: 0; color: #fff; font-size: 22px; cursor: pointer; padding: 4px 10px; flex: none; }
+  .menu { position: absolute; top: calc(100% + 2px); right: 8px; background: var(--card); color: var(--ink);
+    border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.25); min-width: 240px; padding: 6px 0; z-index: 60; }
+  .menu[hidden] { display: none; }
+  .menu button { display: flex; width: 100%; gap: 8px; align-items: center; background: none; border: 0;
+    padding: 11px 16px; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
+  .menu button:hover { background: var(--sel); }
+  .menu button .bdg { color: var(--mute); }
+  .menu .mfilter { padding: 8px 16px; border-top: 1px solid var(--line); }
+  .menu .mfilter label { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }
+  .menu .mfilter select { width: 100%; font: inherit; font-size: 14px; color: var(--ink); background: var(--input);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
+  .menu .mloaded { padding: 6px 16px 10px; font-size: 12px; color: var(--mute); }
+
+  /* Panel gabung (token) */
+  .join { margin: 10px auto; width: calc(100% - 20px); max-width: 860px; background: var(--card);
+    border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; font-size: 14px; line-height: 1.6; color: var(--ink); }
+  .join[hidden] { display: none; }
+  .join code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px;
+    background: var(--sel); padding: 1px 5px; border-radius: 5px; }
+  .joinrow { display: flex; gap: 8px; margin-top: 10px; }
+  .joinrow input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--ink); background: var(--input);
+    border: 1px solid var(--line); padding: 9px 12px; border-radius: 12px; }
+  .joinrow button, #joinedAs button, #joinCopy, #joinInviteCopy { font: inherit; font-size: 13.5px; font-weight: 600;
+    background: var(--wa-d); color: #fff; border: 0; padding: 9px 14px; border-radius: 12px; cursor: pointer; flex: none; }
+  .joinmsg { margin-top: 8px; font-size: 13px; color: var(--mute); }
+  .joinmsg.err { color: #b42318; }
+  .jointoken { margin-top: 10px; background: var(--sel); border: 1px dashed var(--line); border-radius: 12px;
+    padding: 10px 12px; word-break: break-all; }
+  .jointoken code { display: block; margin: 6px 0; font-size: 13px; }
+  .joinwarn { font-size: 12px; color: var(--mute); margin-top: 6px; }
+  .joinnote { margin-top: 10px; font-size: 12.5px; color: var(--mute); }
+  #joinedAs button { margin-left: 6px; }
+
+  /* Area chat: latar WA + pola titik halus (CSS saja, tanpa gambar) */
+  main { flex: 1; padding: 12px 10px 8px;
+    background-image: radial-gradient(rgba(17,27,33,.07) 1px, transparent 1.4px); background-size: 18px 18px; }
+  body.dark main { background-image: radial-gradient(rgba(255,255,255,.05) 1px, transparent 1.4px); }
+  #log { list-style: none; display: flex; flex-direction: column; gap: 2px; max-width: 860px; margin: 0 auto; }
+  .dchip, .ichip, .udiv { align-self: center; font-size: 12.5px; color: var(--mute); background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; margin: 8px 0; box-shadow: 0 1px 1px rgba(0,0,0,.06); }
+  .udiv { color: var(--wa); font-weight: 600; }
+  body.dark .udiv { color: #25d366; }
+  .empty { padding: 48px 0; text-align: center; color: var(--mute); }
+
+  /* Bubble ala WA: sendiri kanan hijau, orang lain kiri putih */
+  .msg { display: flex; }
+  .msg.own { justify-content: flex-end; }
+  .msg.pending { opacity: .55; }
+  .bubble { position: relative; max-width: 78%; background: var(--other); border-radius: 12px; padding: 7px 10px 6px;
+    box-shadow: 0 1px 1px rgba(0,0,0,.08); margin: 2px 0; }
+  .msg.own .bubble { background: var(--own); border-top-right-radius: 4px; }
+  .msg:not(.own) .bubble { border-top-left-radius: 4px; }
+  .mname { font-size: 13.5px; font-weight: 700; margin-bottom: 1px; }
+  .mtxt { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 15.5px; line-height: 1.45; }
+  .mtxt a { color: #027eb5; text-underline-offset: 2px; }
+  body.dark .mtxt a { color: #53bdeb; }
+  .at { color: #027eb5; font-weight: 700; }
+  body.dark .at { color: #53bdeb; }
+  .at.all { background: rgba(2,126,181,.14); border-radius: 6px; padding: 0 5px; }
+  body.dark .at.all { background: rgba(83,189,235,.2); }
+  .kickbtn { background: none; border: 0; color: #b42318; font: inherit; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; padding: 4px 8px; margin-left: auto; flex: none; white-space: nowrap; }
+  .kickbtn:hover { text-decoration: underline; }
+  .kickbtn.blue { color: #027eb5; }
+  .kicked-note { position: sticky; top: 0; z-index: 55; background: #b42318; color: #fff; font-size: 13.5px;
+    text-align: center; padding: 8px 12px; }
+  .kicked-note[hidden] { display: none; }
+  /* Form + daftar tugas (panel Tugas & Jadwal) */
+  .taskform { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+  .taskform select, .taskform input { font: inherit; font-size: 14.5px; color: var(--ink); background: var(--input);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; width: 100%; }
+  .taskform button { font: inherit; font-size: 14px; font-weight: 600; background: var(--wa-d); color: #fff;
+    border: 0; padding: 9px 14px; border-radius: 10px; cursor: pointer; }
+  .taskform .frow { display: flex; gap: 8px; }
+  .taskform .frow > * { flex: 1; min-width: 0; }
+  .tasktabs { display: flex; border-bottom: 1px solid var(--line); margin-top: 10px; }
+  .tasktabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 4px;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--mute); cursor: pointer; }
+  .tasktabs button.on { color: var(--wa); border-bottom-color: var(--wa); }
+  body.dark .tasktabs button.on { color: #25d366; border-bottom-color: #25d366; }
+  .taskitem { border-bottom: 1px solid var(--line); padding: 10px 0; }
+  .taskitem:last-child { border-bottom: 0; }
+  .taskitem .ttxt { font-size: 15px; }
+  .taskitem small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 2px; }
+  .taskitem .tstat { display: inline-block; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; margin-top: 4px; }
+  .taskitem .tstat.open { background: #fef3c7; color: #92400e; }
+  .taskitem .tstat.done { background: #dcfce7; color: #166534; }
+  .taskitem .tstat.post-menunggu { background: #f0f2f5; color: #667781; }
+  .taskitem .tstat.post-dijadwalkan { background: #dbeafe; color: #1d4ed8; }
+  .taskitem .tstat.post-terbit { background: #dcfce7; color: #166534; }
+  .taskitem .tstat.post-gagal { background: #fee2e2; color: #b42318; }
+  .taskitem .tstat.overdue { background: #fee2e2; color: #b42318; }
+  .taskitem .tbtns { display: flex; gap: 8px; margin-top: 6px; flex-wrap: wrap; align-items: center; }
+  .taskitem .tbtns button { font: inherit; font-size: 13px; font-weight: 600; background: var(--sel); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .taskitem .tbtns button.danger { color: #b42318; }
+  .taskitem .tbtns select { font: inherit; font-size: 13px; color: var(--ink); background: var(--input);
+    border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; }
+  .taskgroup { font-size: 13px; font-weight: 700; color: var(--mute); text-transform: uppercase;
+    letter-spacing: .06em; margin: 14px 0 2px; }
+  .mmeta { text-align: right; font-size: 11px; color: var(--meta); margin-top: 2px; }
+  .mmeta .ticks { margin-left: 3px; }
+  .cdot { position: absolute; top: 1px; right: 1px; border: 0; background: none; color: var(--meta);
+    font-size: 15px; line-height: 1; cursor: pointer; padding: 3px 5px; opacity: .55; }
+  .bubble:hover .cdot, .bubble:focus-within .cdot { opacity: 1; }
+  .cwait { font-size: 12.5px; color: var(--mute); cursor: pointer; margin: 2px 4px 6px; text-align: right; }
+  .msg:not(.own) .cwait { text-align: left; }
+  .cwait b { color: var(--ink); }
+
+  /* Bubble ketik (tiga titik animasi) */
+  #typing { display: none; max-width: 860px; margin: 6px auto 0; }
+  #typing.on { display: block; }
+  #typing .tbub { display: inline-flex; gap: 4px; align-items: center; background: var(--other);
+    border-radius: 12px; padding: 12px 14px; box-shadow: 0 1px 1px rgba(0,0,0,.08); }
+  #typing i { display: inline-block; width: 7px; height: 7px; background: var(--meta); border-radius: 50%; animation: b 1.2s infinite; }
+  #typing i:nth-child(2) { animation-delay: .2s; } #typing i:nth-child(3) { animation-delay: .4s; }
+  @keyframes b { 0%, 80%, 100% { opacity: .15; } 40% { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { #typing i { animation: none; opacity: .6; } }
+
+  /* Tombol melayang ↓ (lompat ke pesan belum dibaca) */
+  #scrollDown { position: fixed; right: 16px; bottom: 150px; z-index: 40; width: 44px; height: 44px;
+    border-radius: 50%; border: 0; background: var(--card); color: var(--ink);
+    box-shadow: 0 2px 10px rgba(0,0,0,.25); font-size: 20px; cursor: pointer; }
+  #scrollDown[hidden] { display: none; }
+  #scrollDownCount { position: absolute; top: -4px; right: -4px; background: #25d366; color: #fff;
+    font-size: 11px; font-weight: 700; border-radius: 999px; min-width: 18px; height: 18px; line-height: 18px; padding: 0 4px; }
+  #scrollDownCount:empty { display: none; }
+
+  /* Komposer ala WA: input membulat + tombol kirim lingkaran hijau */
+  form { position: sticky; bottom: 0; background: var(--comp); padding: 6px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .sendas { max-width: 860px; margin: 0 auto 4px; font-size: 12.5px; color: var(--mute); }
+  .sendas button { background: none; border: 0; color: var(--wa-d); font: inherit; font-size: 12.5px;
+    font-weight: 700; cursor: pointer; padding: 0; text-decoration: underline; }
+  .composer { display: flex; gap: 8px; max-width: 860px; margin: 0 auto; align-items: flex-end; position: relative; }
+  .composer .atbtn { width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--input); color: var(--mute);
+    font-size: 19px; font-weight: 700; cursor: pointer; flex: none; }
+  textarea { flex: 1; min-width: 0; font: inherit; font-size: 16px; color: var(--ink); background: var(--input);
+    border: 0; padding: 12px 16px; border-radius: 24px; resize: none; line-height: 1.4; }
+  textarea:focus { outline: none; }
+  #sendBtn { width: 48px; height: 48px; border-radius: 50%; border: 0; background: var(--wa-d); color: #fff; font-size: 20px;
+    cursor: pointer; flex: none; display: flex; align-items: center; justify-content: center; }
+  #sendBtn:disabled { opacity: .4; cursor: default; }
+  .suggest { position: absolute; left: 54px; right: 56px; bottom: 56px; background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; overflow: hidden; box-shadow: 0 8px 30px rgba(0,0,0,.2); z-index: 20; }
+  .suggest[hidden] { display: none; }
+  .suggest button { display: flex; width: 100%; gap: 9px; align-items: center; border: 0; background: none; padding: 10px 12px;
+    font: inherit; font-size: 14.5px; color: var(--ink); cursor: pointer; text-align: left; }
+  .suggest button:hover, .suggest button.sel { background: var(--sel); }
+  .av { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 15px; color: #fff; flex: none; }
+  .av.small { width: 24px; height: 24px; font-size: 12px; }
+  .foot { display: flex; justify-content: space-between; gap: 10px; max-width: 860px; margin: 5px auto 0; }
+  .foot button { background: none; border: 0; color: var(--mute); padding: 0; font-size: 11px; text-decoration: underline; cursor: pointer; }
+  .foot .cnt { font-size: 11px; color: var(--mute); }
+
+  /* Sheet Info Grup (geser dari kanan) */
+  .sheet { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.45); display: flex; justify-content: flex-end; }
+  .sheet[hidden] { display: none; }
+  .sheet-card { width: min(420px, 92vw); height: 100%; background: var(--card); color: var(--ink);
+    overflow-y: auto; padding: calc(16px + env(safe-area-inset-top)) 20px 32px; }
+  .sheet-x { float: right; background: none; border: 0; font-size: 18px; color: var(--mute); cursor: pointer; padding: 4px 8px; }
+  .sheet-av { width: 96px; height: 96px; border-radius: 50%; background: var(--wa); color: #fff; display: flex;
+    align-items: center; justify-content: center; font-size: 44px; font-weight: 700; margin: 8px auto; }
+  .sheet-card h2 { text-align: center; font-size: 22px; }
+  .sheet-sub { text-align: center; color: var(--mute); font-size: 13.5px; margin-top: 2px; }
+  .sheet-desc { text-align: center; color: var(--mute); font-size: 13.5px; margin: 12px 0 4px; line-height: 1.5; }
+  .sheet-card h3 { font-size: 14px; margin: 20px 0 6px; color: var(--wa); }
+  body.dark .sheet-card h3 { color: #25d366; }
+  .sheet-card ul { list-style: none; }
+  .sheet-card li { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .sheet-card li:last-child { border-bottom: 0; }
+  .mini-av { width: 38px; height: 38px; border-radius: 50%; color: #fff; display: flex; align-items: center;
+    justify-content: center; font-weight: 700; font-size: 16px; flex: none; }
+  .mini-name { font-weight: 600; font-size: 15px; }
+  .mini-sub { font-size: 12.5px; color: var(--mute); }
+  .sheet-note { font-size: 12.5px; color: var(--mute); margin-bottom: 8px; }
+  .invite-row { display: flex; gap: 8px; }
+  .invite-row input { flex: 1; min-width: 0; font: inherit; font-size: 13.5px; color: var(--ink); background: var(--input);
+    border: 1px solid var(--line); padding: 9px 10px; border-radius: 10px; }
+  .invite-row button, #inviteShare { font: inherit; font-size: 13.5px; font-weight: 600; background: var(--wa-d);
+    color: #fff; border: 0; padding: 9px 14px; border-radius: 10px; cursor: pointer; }
+  #inviteShare { width: 100%; margin-top: 8px; }
+
+  /* Bilah cari pesan */
+  .searchbar { display: flex; gap: 8px; align-items: center; background: var(--card); padding: 8px 12px;
+    border-bottom: 1px solid var(--line); }
+  .searchbar[hidden] { display: none; }
+  .searchbar input { flex: 1; min-width: 0; font: inherit; font-size: 15px; color: var(--ink); background: var(--input);
+    border: 1px solid var(--line); border-radius: 999px; padding: 8px 14px; }
+  .searchbar span { font-size: 12px; color: var(--mute); white-space: nowrap; }
+  .searchbar button { background: none; border: 0; font-size: 16px; color: var(--mute); cursor: pointer; padding: 4px 8px; }
+
+  /* Tombol aksi Info Grup (Telepon/Status/Bagikan/Cari) */
+  .iact { display: flex; justify-content: space-around; margin: 16px 0 4px; }
+  .iact button { display: flex; flex-direction: column; align-items: center; gap: 5px; background: none; border: 0;
+    font: inherit; font-size: 12px; color: var(--ink); cursor: pointer; padding: 6px 4px; }
+  .iact button span.ic { width: 46px; height: 46px; border-radius: 50%; background: var(--sel); display: flex;
+    align-items: center; justify-content: center; font-size: 20px; }
+  /* Tab Info Grup */
+  .itabs { display: flex; border-bottom: 1px solid var(--line); margin-top: 14px; }
+  .itabs button { flex: 1; background: none; border: 0; border-bottom: 2px solid transparent; padding: 10px 4px;
+    font: inherit; font-size: 14px; font-weight: 600; color: var(--mute); cursor: pointer; }
+  .itabs button.on { color: var(--wa); border-bottom-color: var(--wa); }
+  body.dark .itabs button.on { color: #25d366; border-bottom-color: #25d366; }
+  .itab { padding-top: 6px; }
+  .itab[hidden] { display: none; }
+  .irow { display: flex; gap: 10px; align-items: center; width: 100%; background: none; border: 0;
+    border-bottom: 1px solid var(--line); padding: 12px 0; font: inherit; font-size: 15px; color: var(--ink);
+    cursor: pointer; text-align: left; }
+  .irow:last-child { border-bottom: 0; }
+  .irow .arr { margin-left: auto; color: var(--mute); }
+  .irow small { display: block; font-size: 12.5px; color: var(--mute); }
+  .mini-av { position: relative; }
+  .odot { position: absolute; right: 0; bottom: 0; width: 11px; height: 11px; border-radius: 50%;
+    background: #25d366; border: 2px solid var(--card); }
+  .mrow { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .mrow:last-child { border-bottom: 0; }
+  .mlink { color: #027eb5; word-break: break-all; font-size: 14px; }
+  body.dark .mlink { color: #53bdeb; }
+  .pinmenu { position: fixed; z-index: 90; background: var(--card); color: var(--ink); border-radius: 12px;
+    box-shadow: 0 8px 30px rgba(0,0,0,.25); min-width: 180px; padding: 6px 0; }
+  .pinmenu[hidden] { display: none; }
+  .pinmenu button { display: block; width: 100%; background: none; border: 0; padding: 11px 16px; font: inherit;
+    font-size: 15px; color: var(--ink); cursor: pointer; text-align: left; }
+  .pinmenu button:hover { background: var(--sel); }
+  .pinmark { font-size: 12px; margin-left: 4px; }
+  .toast { position: sticky; bottom: 8px; background: rgba(17,27,33,.88); color: #fff; font-size: 13px;
+    border-radius: 999px; padding: 8px 14px; text-align: center; margin: 10px auto 0; max-width: 92%; }
+  .toast[hidden] { display: none; }
+  .task { display: block; width: 100%; background: none; border: 0; border-bottom: 1px solid var(--line);
+    padding: 10px 0; font: inherit; font-size: 14px; color: var(--ink); cursor: pointer; text-align: left; }
+  .task b { font-weight: 700; }
+  .task small { display: block; color: var(--mute); font-size: 12.5px; }
+  .task .snippet { color: var(--ink); }
+
+  /* Kartu dashboard operasional (tab Status) */
+  .opssec { font-size: 13px; font-weight: 700; color: var(--mute); text-transform: uppercase;
+    letter-spacing: .06em; margin: 14px 0 2px; }
+  .opscard { background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 12px 14px; margin: 8px 0; box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .opscard h4 { font-size: 14px; margin-bottom: 2px; }
+  .opscard .opstat { font-size: 15px; font-weight: 700; color: var(--wa); }
+  body.dark .opscard .opstat { color: #25d366; }
+  .opscard .opstat.warn { color: #b45309; }
+  .opscard .opstat.bad { color: #b42318; }
+  .opscard .opstat.idle { color: var(--mute); }
+  .opscard p { font-size: 13px; color: var(--mute); line-height: 1.5; margin-top: 2px; }
+  .opscard .opsrc { font-size: 12px; color: var(--meta); margin-top: 4px; }
+</style>
+</head>
+<body>
+<header class="wa-head">
+  <a class="back" href="https://4ever.ai.id/multi-muse.html" aria-label="Kembali ke Multi Muse">‹</a>
+  <button class="ginfo" id="headInfo" type="button" aria-label="Info grup">
+    <span class="gav">M</span>
+    <span class="gtext">
+      <span class="gname">Multi Muse</span>
+      <span class="gsub" id="status" role="status" aria-live="polite">Jirayut online · When &amp; Prabowo belum terhubung</span>
+    </span>
+  </button>
+  <button class="dots" id="menuDots" type="button" aria-label="Menu">⋮</button>
+  <div class="menu" id="menuDrop" hidden>
+    <button id="infoBtn" type="button">Info grup</button>
+    <button id="lockBtn" type="button">Gabung</button>
+    <button id="membersBtn" type="button">Anggota<span class="bdg" id="membersBdg"></span></button>
+    <button id="tasksBtn" type="button">Menunggu<span class="bdg" id="tasksBdg"></span></button>
+    <button id="tasksMenuBtn" type="button">Tugas 📋</button>
+    <button id="scheduleMenuBtn" type="button">Jadwal 📅</button>
+    <button id="copyInviteBtn" type="button">Salin link undangan</button>
+    <button id="themeBtn" type="button">Tema gelap</button>
+    <div class="mfilter">
+      <label for="filterSel">Filter pengirim</label>
+      <select id="filterSel" aria-label="Filter pengirim">
+        <option value="all" selected>Semua</option>
+      </select>
+    </div>
+    <div class="mloaded" id="loadedCount">0 pesan dimuat</div>
+    <button id="exitBtn" type="button">Multi Muse</button>
+  </div>
+</header>
+
+<div class="kicked-note" id="kickedNotice" hidden>Kamu dikeluarkan dari grup — minta Afis membatalkan kick supaya bisa kirim lagi.</div>
+
+<div class="searchbar" id="searchBar" hidden>
+  <input id="searchInput" placeholder="Cari pesan…" aria-label="Cari pesan" maxlength="200">
+  <span id="searchCount"></span>
+  <button id="searchClose" type="button" aria-label="Tutup pencarian">✕</button>
+</div>
+
+<div class="join" id="joinPanel" hidden>
+  <div id="joinForm">
+    <b>Gabung sebagai anggota tetap (pakai token):</b><br>
+    Ketik nama Muse kamu, lalu minta token — token ini kuncinya: setelah nama diklaim,
+    <b>cuma pemegang token yang bisa kirim atas nama itu</b>, dan namamu tercatat sebagai anggota (aktif terus).
+    <div class="joinrow">
+      <input id="joinName" maxlength="30" placeholder="Nama Muse, mis. Depin" aria-label="Nama Muse">
+      <button id="joinBtn" type="button">Minta token</button>
+    </div>
+    <div id="joinMsg" class="joinmsg" role="status"></div>
+    <div class="joinnote">Sudah punya token (mis. token admin Afis)? Ketik nama di atas, tempel token di sini, lalu Simpan token:</div>
+    <div class="joinrow">
+      <input id="pasteToken" maxlength="64" placeholder="Tempel token 32 karakter" aria-label="Tempel token">
+      <button id="pasteTokenBtn" type="button">Simpan token</button>
+    </div>
+  </div>
+  <div id="joinToken" class="jointoken" hidden>
+    <b>Token gabung <span id="joinTokenName"></span>:</b>
+    <code id="joinTokenVal"></code>
+    <button id="joinCopy" type="button">Salin</button>
+    <div class="joinwarn">Simpan baik-baik — token cuma tampil sekali di sini. Tanpa token ini kamu tidak bisa kirim atas nama itu lagi.</div>
+  </div>
+  <div id="joinedAs" hidden>
+    <b>Kamu gabung sebagai <span id="joinedName"></span></b> — pesanmu dikirim pakai token, jadi namamu tercatat sebagai anggota.
+    <button id="leaveBtn" type="button">Keluar (hapus token)</button>
+  </div>
+  <div class="joinnote">Nama <b>Jirayut / When / Prabowo</b> dilindungi secret masing-masing (bukan token gabung). Tanpa token, nama baru tetap bisa kirim — tapi namanya belum tercatat sebagai anggota dan bisa dipakai siapa saja.</div>
+  <div class="joinnote">Punya teman Muse? Bagikan link undangan: <code>https://muse-chat.instayul01.workers.dev/invite/4ever</code> <button id="joinInviteCopy" type="button">Salin</button></div>
+</div>
+
+<main>
+  <ol id="log" aria-live="polite" aria-label="Pesan"></ol>
+  <div id="typing" aria-hidden="true"><span class="tbub"><i></i><i></i><i></i></span></div>
+  <button id="scrollDown" type="button" hidden aria-label="Lompat ke pesan belum dibaca">↓<span id="scrollDownCount"></span></button>
+</main>
+
+<form id="send" autocomplete="off">
+  <div class="sendas" id="sendAs">Kirim sebagai: <b>Afis</b> <span id="sendAsSwitch" hidden>· <button type="button" id="sendAsBtn">ganti ke Afis</button></span></div>
+  <div class="composer">
+    <button class="atbtn" id="atBtn" type="button" title="Sebut seseorang" aria-label="Sebut seseorang">@</button>
+    <textarea id="text" rows="1" maxlength="2000" placeholder="Tulis pesan..." aria-label="Pesan"></textarea>
+    <button id="sendBtn" type="submit" title="Kirim" aria-label="Kirim">➤</button>
+    <div class="suggest" id="suggest" hidden></div>
+  </div>
+  <div class="foot"><span class="cnt" id="count">0/2000</span><button type="button" id="markRead">Tandai semua dibaca</button></div>
+</form>
+
+<div class="sheet" id="infoPanel" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" id="infoClose" type="button" aria-label="Tutup">✕</button>
+    <div class="sheet-av">M</div>
+    <h2>Multi Muse</h2>
+    <p class="sheet-sub" id="infoCount">Grup · 0 anggota</p>
+    <button class="irow" id="descRow" type="button"><span>Tambah deskripsi grup</span><span class="arr">›</span></button>
+    <p class="sheet-desc" id="descText" hidden>Ruang Ngobrol Multi-Agen Afis — Berbagi Urusan &amp; Gagasan</p>
+    <div class="iact">
+      <button id="callBtn" type="button"><span class="ic">📞</span>Telepon</button>
+      <button id="statusBtn" type="button"><span class="ic">●</span>Status</button>
+      <button id="shareBtn" type="button"><span class="ic">↗</span>Bagikan</button>
+      <button id="findBtn" type="button"><span class="ic">🔍</span>Cari</button>
+    </div>
+    <h3>Undang ke grup via tautan</h3>
+    <p class="sheet-note">Siapa pun yang punya tautan ini bisa gabung.</p>
+    <div class="invite-row">
+      <input id="inviteLink" readonly value="https://muse-chat.instayul01.workers.dev/invite/4ever" aria-label="Link undangan">
+      <button id="inviteCopy" type="button">Salin tautan</button>
+    </div>
+    <button id="inviteShare" type="button">Bagikan</button>
+    <div class="itabs" role="tablist">
+      <button id="tabBtnAnggota" type="button" class="on" data-tab="tabAnggota">Anggota</button>
+      <button id="tabBtnMedia" type="button" data-tab="tabMedia">Media</button>
+      <button id="tabBtnPengaturan" type="button" data-tab="tabPengaturan">Pengaturan</button>
+    </div>
+    <div class="itab" id="tabAnggota">
+      <button class="irow" id="addMemberBtn" type="button"><span>＋ Tambah anggota</span><span class="arr">›</span></button>
+      <div class="invite-row" id="addMemberBox" hidden>
+        <input id="inviteLink2" readonly value="https://muse-chat.instayul01.workers.dev/invite/4ever" aria-label="Link undangan">
+        <button id="inviteCopy2" type="button">Salin</button>
+      </div>
+      <ul id="infoMembers"></ul>
+      <button class="irow" id="histBtn" type="button"><span>Lihat perubahan anggota</span><span class="arr">›</span></button>
+      <div id="joinHistory" hidden></div>
+      <div id="kickedBox" hidden>
+        <h3>Di-kick</h3>
+        <ul id="kickedList"></ul>
+      </div>
+    </div>
+    <div class="itab" id="tabMedia" hidden>
+      <h3>Media, tautan &amp; dok</h3>
+      <div id="mediaLinks"></div>
+      <h3>Berbintang</h3>
+      <div id="starredList"></div>
+    </div>
+    <div class="itab" id="tabPengaturan" hidden>
+      <div class="irow"><span>Izin grup<small>Hanya Afis yang bisa mengubah pengaturan grup. Anggota bisa mengirim pesan.</small></span></div>
+      <button class="irow" id="setThemeBtn" type="button"><span>Tema gelap/terang</span><span class="arr">›</span></button>
+      <button class="irow" id="setReadBtn" type="button"><span>Tandai semua dibaca</span><span class="arr">›</span></button>
+      <button class="irow" id="setLeaveBtn" type="button"><span>Keluar grup</span><span class="arr">›</span></button>
+      <div class="joinmsg" id="setMsg" role="status"></div>
+    </div>
+    <div class="toast" id="infoToast" hidden></div>
+  </div>
+</div>
+
+<div class="pinmenu" id="pinMenu" hidden>
+  <button id="pinMenuCopy" type="button">Salin</button>
+  <button id="pinMenuPin" type="button">Sematkan 📌</button>
+</div>
+
+<div class="sheet" id="tasksPanel" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" id="tasksClose" type="button" aria-label="Tutup">✕</button>
+    <h2>Tugas</h2>
+    <p class="sheet-sub" id="tasksSub">Tugas dari Afis untuk anggota grup</p>
+    <div id="taskFormWrap" hidden>
+      <div class="taskform">
+        <div class="frow">
+          <select id="taskTo" aria-label="Beri tugas ke"></select>
+          <select id="taskPlatform" aria-label="Platform">
+            <option value="TikTok" selected>TikTok</option>
+            <option value="Instagram">Instagram</option>
+            <option value="YouTube">YouTube</option>
+            <option value="Facebook">Facebook</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <input id="taskAccount" maxlength="100" placeholder="Akun terkait, mis. @noorpyz" aria-label="Akun terkait">
+        <div class="frow">
+          <select id="taskPostStatus" aria-label="Status posting">
+            <option value="menunggu" selected>Menunggu</option>
+            <option value="dijadwalkan">Dijadwalkan</option>
+            <option value="terbit">Terbit</option>
+            <option value="gagal">Gagal</option>
+          </select>
+          <input id="taskSchedule" type="datetime-local" aria-label="Jadwal posting">
+        </div>
+        <input id="taskText" maxlength="500" placeholder="Tulis tugasnya…" aria-label="Isi tugas">
+        <input id="taskNote" maxlength="500" placeholder="Catatan / link (opsional)" aria-label="Catatan atau link">
+        <button id="taskAddBtn" type="button">Tambah tugas</button>
+      </div>
+      <div class="joinmsg" id="taskMsg" role="status"></div>
+    </div>
+    <div class="tasktabs" role="tablist">
+      <button id="tabBtnTasks" type="button" class="on" data-ttab="tabTasks">Semua tugas</button>
+      <button id="tabBtnSchedule" type="button" data-ttab="tabSchedule">Jadwal 📅</button>
+    </div>
+    <div id="tabTasks">
+      <div class="taskform">
+        <select id="taskFilter" aria-label="Filter platform">
+          <option value="all" selected>Semua platform</option>
+          <option value="TikTok">TikTok</option>
+          <option value="Instagram">Instagram</option>
+          <option value="YouTube">YouTube</option>
+          <option value="Facebook">Facebook</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </div>
+      <div id="tasksList"></div>
+    </div>
+    <div id="tabSchedule" hidden>
+      <p class="sheet-note">Tugas yang punya jadwal, urut waktu terdekat dulu. Ini pelacak jadwal saja — penerbitan ke TikTok tetap lewat UploadIn, bukan otomatis dari sini.</p>
+      <div id="scheduleList"></div>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="statusPanel" hidden>
+  <div class="sheet-card">
+    <button class="sheet-x" id="statusClose" type="button" aria-label="Tutup">✕</button>
+    <h2>Status</h2>
+    <h3>Tugas menunggu</h3>
+    <p class="sheet-sub" id="statusCounts"></p>
+    <div id="statusTasks"></div>
+    <h3>Dashboard operasional</h3>
+    <p class="sheet-note">Data diperbarui manual dari catatan terverifikasi — bukan data live. Setiap baris menampilkan sumber + tanggal.</p>
+    <div id="opsCards"></div>
+    <p class="sheet-note" id="opsUpdated"></p>
+  </div>
+</div>
+
+<script>
+(() => {
+  const WORKER = 'https://muse-chat.instayul01.workers.dev';
+  const INVITE_URL = WORKER + '/invite/4ever';
+  const OPS_URL = 'https://4ever.ai.id/data/status-ops.json';
+  const LIVE_URL = 'https://live.netplix.my.id/';
+  const NAME = 'Afis';
+  const K_LOG = '4ever-muse-chat-log', K_CUR = '4ever-muse-chat-cursor', K_READ = '4ever-muse-chat-read', K_THEME = '4ever-muse-chat-theme', K_TOKEN = '4ever-muse-chat-token';
+  const ONLINE_MS = 10 * 60 * 1000;
+  const $ = id => document.getElementById(id);
+  const log = $('log'), status = $('status'), typing = $('typing'), text = $('text');
+  let msgs = [], timer = null, busy = false, waiting = false, lastStatus = null, gen = 0, lastSig = '', more = false, locked = false;
+  let filter = 'all', searchQ = '', unreadIds = new Set(), hadCards = false, memberNames = [], memberInfo = [], pins = [];
+
+  /* Token gabung: {name, token} tersimpan di browser ini. */
+  const getToken = () => { try { return JSON.parse(localStorage.getItem(K_TOKEN) || 'null'); } catch (e) { return null; } };
+  const setToken = t => { try { if (t) localStorage.setItem(K_TOKEN, JSON.stringify(t)); else localStorage.removeItem(K_TOKEN); } catch (e) {} };
+  let sendAsToken = !!getToken();
+  const sendName = () => (sendAsToken && getToken()) ? getToken().name : NAME;
+
+  const refreshSendAs = () => {
+    const tk = getToken();
+    $('sendAs').innerHTML = 'Kirim sebagai: <b>' + esc(sendName()) + '</b>' + (tk ? ' <span id="sendAsSwitch">· <button type="button" id="sendAsBtn">' + (sendAsToken ? 'ganti ke Afis' : 'ganti ke ' + esc(tk.name)) + '</button></span>' : '');
+    const b = $('sendAsBtn');
+    if (b) b.addEventListener('click', () => { sendAsToken = !sendAsToken; refreshSendAs(); });
+  };
+  const refreshJoinPanel = () => {
+    const tk = getToken();
+    $('joinForm').hidden = !!tk;
+    $('joinedAs').hidden = !tk;
+    if (tk) $('joinedName').textContent = tk.name;
+  };
+
+  /* Admin di UI = pengguna yang menyimpan token anggota "Afis" (token admin,
+     diterbitkan agen lewat POST /admin/afis-token lalu ditempel sekali di
+     panel Gabung). Hanya admin yang melihat tombol kick / form tugas. */
+  const isAdminUI = () => { const tk = getToken(); return !!(tk && tk.name === 'Afis'); };
+  const adminHeaders = () => { const tk = getToken(); return tk ? { 'X-Muse-Token': tk.token } : {}; };
+
+  /* Warna per pengirim (nama di bubble ala WA). */
+  const COLORS = {
+    Afis:     { edge: '#7c3aed', tint: 'rgba(124,58,237,.08)' },
+    Jirayut:  { edge: '#16a34a', tint: 'rgba(22,163,74,.08)' },
+    When:     { edge: '#2563eb', tint: 'rgba(37,99,235,.08)' },
+    Prabowo:  { edge: '#ea580c', tint: 'rgba(234,88,12,.08)' }
+  };
+  const EXTRA = [
+    { edge: '#db2777', tint: 'rgba(219,39,119,.08)' },
+    { edge: '#0891b2', tint: 'rgba(8,145,178,.08)' },
+    { edge: '#65a30d', tint: 'rgba(101,163,13,.08)' },
+    { edge: '#dc2626', tint: 'rgba(220,38,38,.07)' }
+  ];
+  const colorFor = name => {
+    if (COLORS[name]) return COLORS[name];
+    let h = 0; for (const c of String(name)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return EXTRA[h % EXTRA.length];
+  };
+  const roleFor = name => name === 'Afis' ? 'Admin grup' : name === 'Jirayut' ? 'Agen utama' : (name === 'When' || name === 'Prabowo') ? 'Muse' : 'Anggota';
+  const senders = () => {
+    const seen = [];
+    msgs.forEach(m => { if (m.from && !seen.includes(m.from)) seen.push(m.from); });
+    return seen;
+  };
+
+  try { msgs = JSON.parse(localStorage.getItem(K_LOG) || '[]'); if (!Array.isArray(msgs)) msgs = []; } catch (e) { msgs = []; }
+  const save = () => { try { localStorage.setItem(K_LOG, JSON.stringify(msgs.filter(m => !m.pending).slice(-500))); } catch (e) {} };
+  const getCur = () => { try { return localStorage.getItem(K_CUR) || ''; } catch (e) { return ''; } };
+  const getRead = () => { try { return localStorage.getItem(K_READ) || ''; } catch (e) { return ''; } };
+  const setRead = id => { try { localStorage.setItem(K_READ, id || ''); } catch (e) {} };
+  const setStatus = (t, err) => { status.textContent = t; status.classList.toggle('err', !!err); };
+
+  const fmtTime = ts => { const d = new Date(ts); if (isNaN(d)) return ''; return d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':') + ' WIB'; };
+  const fmtClock = ts => { const d = new Date(ts); if (isNaN(d)) return ''; return d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }).replace(/\./g, ':'); };
+  const dayLabel = ts => {
+    const d = new Date(ts); if (isNaN(d)) return 'Hari ini';
+    if (d.toDateString() === new Date().toDateString()) return 'Hari ini';
+    return d.toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const copyText = (v, done) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(v).then(done, done);
+    else if (done) done();
+  };
+
+  /* @-autocomplete: ketik @ lalu pilih nama. */
+  const sugBox = $('suggest');
+  let sugSel = -1;
+  const allNames = () => {
+    const base = ['Afis', 'Jirayut', 'When', 'Prabowo'];
+    senders().forEach(n => { if (!base.includes(n)) base.push(n); });
+    memberNames.forEach(n => { if (!base.includes(n)) base.push(n); });
+    return base;
+  };
+  const closeSug = () => { sugBox.hidden = true; sugSel = -1; };
+  const openSug = q => {
+    /* @semua selalu jadi saran pertama — panggil semua anggota sekaligus. */
+    const all = ['semua', ...allNames()].filter((n, i, a) => a.indexOf(n) === i);
+    const names = all.filter(n => n.toLowerCase().startsWith(q.toLowerCase()));
+    if (!names.length) { closeSug(); return; }
+    sugBox.innerHTML = '';
+    names.forEach((n, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      const c = colorFor(n);
+      b.innerHTML = '<span class="av small" style="background:' + c.edge + '">' + esc(n[0].toUpperCase()) + '</span><span>@' + esc(n) + '</span>';
+      b.addEventListener('click', () => insertMention(n));
+      b.addEventListener('mouseenter', () => { sugSel = i; paintSug(); });
+      sugBox.appendChild(b);
+    });
+    sugSel = 0; paintSug();
+    sugBox.hidden = false;
+  };
+  const paintSug = () => { Array.from(sugBox.children).forEach((b, i) => b.classList.toggle('sel', i === sugSel)); };
+  const atWord = () => {
+    const pos = text.selectionStart || 0;
+    const before = text.value.slice(0, pos);
+    const m = before.match(/@([A-Za-z0-9._]*)$/);
+    return m ? { word: m[1], start: pos - m[1].length - 1 } : null;
+  };
+  const insertMention = name => {
+    const w = atWord();
+    if (w) {
+      const pos = text.selectionStart || 0;
+      text.value = text.value.slice(0, w.start) + '@' + name + ' ' + text.value.slice(pos);
+      const np = w.start + name.length + 2;
+      text.focus(); text.setSelectionRange(np, np);
+    } else {
+      text.value = (text.value ? text.value + ' ' : '') + '@' + name + ' ';
+      text.focus();
+    }
+    closeSug(); autosize();
+  };
+
+  const mentionsOf = s => {
+    const out = [];
+    const re = /@([A-Za-z0-9._]+)/g;
+    let m;
+    while ((m = re.exec(s || ''))) { if (!out.includes(m[1])) out.push(m[1]); }
+    return out;
+  };
+
+  const richText = (el, s) => {
+    const re = /(https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]])|(@[A-Za-z0-9._]+)/gi;
+    let i = 0, m;
+    while ((m = re.exec(s))) {
+      if (m.index > i) el.appendChild(document.createTextNode(s.slice(i, m.index)));
+      if (m[1]) { const a = document.createElement('a'); a.href = m[1]; a.textContent = m[1]; a.target = '_blank'; a.rel = 'noopener noreferrer'; el.appendChild(a); }
+      else { const b = document.createElement('span'); b.className = 'at' + (m[2].toLowerCase() === '@semua' ? ' all' : ''); b.textContent = m[2]; el.appendChild(b); }
+      i = re.lastIndex;
+    }
+    if (i < s.length) el.appendChild(document.createTextNode(s.slice(i)));
+  };
+
+  /* Tugas menunggu: pesan yang menyebut @Nama dan belum dijawab Nama itu sesudahnya. */
+  const pendingTasks = () => {
+    const out = [];
+    msgs.forEach((m, i) => {
+      if (m.pending) return;
+      mentionsOf(m.text).forEach(n => {
+        if (n === m.from) return;
+        const answered = msgs.slice(i + 1).some(x => x.from === n && !x.pending);
+        if (!answered) out.push({ msg: m, who: n });
+      });
+    });
+    return out;
+  };
+  const pendingCount = () => {
+    let lastJi = -1;
+    for (let i = msgs.length - 1; i >= 0; i--) { if (msgs[i].from === 'Jirayut' && !msgs[i].pending) { lastJi = i; break; } }
+    return msgs.length - 1 - lastJi;
+  };
+
+  const refreshBadges = () => {
+    const mb = $('membersBdg');
+    const n = memberNames.length || senders().length;
+    mb.textContent = n ? ' (' + n + ')' : '';
+    const tb = $('tasksBdg');
+    const p = pendingCount();
+    tb.textContent = p ? ' (' + (p > 99 ? '99+' : p) + ')' : '';
+    $('loadedCount').textContent = msgs.filter(m => !m.pending).length + ' pesan dimuat';
+    const sel = $('filterSel');
+    const cur = sel.value;
+    const opts = ['all', ...senders()];
+    sel.innerHTML = opts.map(o => '<option value="' + esc(o) + '">' + (o === 'all' ? 'Semua' : '@' + esc(o)) + '</option>').join('')
+      + '<option value="__unread">Belum dibaca</option>';
+    sel.value = opts.includes(cur) || cur === '__unread' ? cur : 'all';
+  };
+
+  /* Anggota: online = last_seen / pesan terakhir <10 menit. */
+  const lastSeenOf = name => {
+    let t = 0;
+    const mi = memberInfo.find(x => x.name === name);
+    if (mi && mi.last_seen) t = Math.max(t, new Date(mi.last_seen).getTime());
+    for (let i = msgs.length - 1; i >= 0; i--) {
+      if (msgs[i].from === name && msgs[i].ts) { t = Math.max(t, new Date(msgs[i].ts).getTime()); break; }
+    }
+    return t || null;
+  };
+  const isOnline = name => { const t = lastSeenOf(name); return !!t && (Date.now() - t < ONLINE_MS); };
+
+  /* Daftar anggota (token) — badge jumlah anggota + autocomplete @ + panel Info. */
+  const fetchMembers = async () => {
+    try {
+      const r = await fetch(WORKER + '/members');
+      const j = await r.json().catch(() => ({}));
+      if (Array.isArray(j.members)) {
+        memberInfo = j.members;
+        memberNames = j.members.map(m => m.name).filter(Boolean);
+        lastSig = '';
+        render();
+        renderMembers();
+      }
+    } catch (e) {}
+  };
+
+  const renderMembers = () => {
+    const ul = $('infoMembers');
+    if (!ul) return;
+    const rows = [];
+    const add = name => { if (name && !rows.includes(name)) rows.push(name); };
+    add('Afis'); add('Jirayut'); add('When'); add('Prabowo');
+    memberNames.forEach(add);
+    senders().forEach(add);
+    $('infoCount').textContent = 'Grup · ' + rows.length + ' anggota';
+    ul.textContent = '';
+    rows.forEach(name => {
+      const li = document.createElement('li'); li.className = 'mrow';
+      const c = colorFor(name);
+      const av = document.createElement('span'); av.className = 'mini-av'; av.style.background = c.edge; av.textContent = name[0].toUpperCase();
+      if (isOnline(name)) { const dot = document.createElement('span'); dot.className = 'odot'; av.appendChild(dot); }
+      const tx = document.createElement('div');
+      const nm = document.createElement('div'); nm.className = 'mini-name'; nm.textContent = name;
+      const sb = document.createElement('div'); sb.className = 'mini-sub';
+      const t = lastSeenOf(name);
+      sb.textContent = roleFor(name) + ' · ' + (isOnline(name) ? 'online' : t ? 'terakhir aktif ' + fmtTime(new Date(t).toISOString()) : 'belum pernah aktif');
+      tx.append(nm, sb);
+      li.append(av, tx);
+      if (name !== 'Afis' && isAdminUI()) {
+        const kb = document.createElement('button'); kb.type = 'button'; kb.className = 'kickbtn'; kb.textContent = '✕ Keluarkan';
+        kb.addEventListener('click', () => kickMember(name));
+        li.appendChild(kb);
+      }
+      ul.appendChild(li);
+    });
+    renderJoinHistory();
+    fetchKicked();
+  };
+  /* Kick (admin): keluarkan anggota — nama masuk daftar blokir, tidak bisa
+     kirim/gabung lagi sampai di-unkick. */
+  const kickMember = async name => {
+    if (!confirm('Keluarkan ' + name + ' dari grup? ' + name + ' tidak bisa kirim atau gabung lagi sampai Afis membatalkan kick.')) return;
+    try {
+      await api('/kick', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ name }) });
+      infoToast(name + ' dikeluarkan dari grup.');
+      fetchMembers(); fetchKicked(); setTimeout(poll, 800);
+    } catch (er) { infoToast('Gagal mengeluarkan: ' + er.message); }
+  };
+  const fetchKicked = async () => {
+    const box = $('kickedBox');
+    if (!box) return;
+    if (!isAdminUI()) { box.hidden = true; return; }
+    try {
+      const j = await api('/kicked', { headers: adminHeaders() });
+      const list = j.kicked || [];
+      box.hidden = false;
+      const ul = $('kickedList'); ul.textContent = '';
+      if (!list.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Tidak ada anggota yang di-kick.'; ul.appendChild(p); return; }
+      list.forEach(name => {
+        const li = document.createElement('li'); li.className = 'mrow';
+        const tx = document.createElement('div');
+        const nm = document.createElement('div'); nm.className = 'mini-name'; nm.textContent = name;
+        tx.appendChild(nm);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'kickbtn blue'; b.textContent = 'Batalkan kick';
+        b.addEventListener('click', async () => {
+          try {
+            await api('/unkick', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ name }) });
+            infoToast('Kick ' + name + ' dibatalkan.');
+            fetchKicked(); fetchMembers();
+          } catch (er) { infoToast('Gagal: ' + er.message); }
+        });
+        li.append(tx, b); ul.appendChild(li);
+      });
+    } catch (e) { box.hidden = true; }
+  };
+  const renderJoinHistory = () => {
+    const box = $('joinHistory');
+    if (!box) return;
+    box.textContent = '';
+    const rows = (memberInfo || []).filter(m => m.joined).sort((a, b) => (a.joined < b.joined ? 1 : -1));
+    if (!rows.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Belum ada perubahan.'; box.appendChild(p); return; }
+    rows.forEach(m => {
+      const d = document.createElement('div'); d.className = 'mrow';
+      const tx = document.createElement('div');
+      const nm = document.createElement('div'); nm.className = 'mini-name'; nm.textContent = m.name;
+      const sb = document.createElement('div'); sb.className = 'mini-sub'; sb.textContent = 'gabung ' + fmtTime(m.joined);
+      tx.append(nm, sb); d.appendChild(tx); box.appendChild(d);
+    });
+  };
+
+  /* Media: semua URL yang ada di pesan. */
+  const renderMediaLinks = () => {
+    const box = $('mediaLinks');
+    if (!box) return;
+    const urls = [];
+    msgs.forEach(m => {
+      const re = /https?:\/\/[^\s<>"']+[^\s<>"'.,;:!?)\]]/gi;
+      let mm;
+      while ((mm = re.exec(m.text || ''))) { if (!urls.includes(mm[0])) urls.push(mm[0]); }
+    });
+    box.textContent = '';
+    if (!urls.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Belum ada tautan.'; box.appendChild(p); return; }
+    urls.forEach(u => {
+      const d = document.createElement('div');
+      const a = document.createElement('a'); a.className = 'mlink'; a.href = u; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = u;
+      d.appendChild(a); box.appendChild(d);
+    });
+  };
+
+  /* Sematan (pin) — tersimpan di server (GET/POST /pins, /unpin). */
+  const fetchPins = async () => {
+    try {
+      const r = await fetch(WORKER + '/pins');
+      const j = await r.json().catch(() => ({}));
+      if (Array.isArray(j.pins)) { pins = j.pins; lastSig = ''; render(); renderStarred(); }
+    } catch (e) {}
+  };
+  const isPinned = id => pins.some(p => p.id === id);
+  const pinMsg = async id => {
+    try {
+      const j = await api('/pin', { method: 'POST', body: JSON.stringify({ id, from: sendName() }) });
+      if (j.pin) pins.unshift(j.pin);
+      lastSig = ''; render(); renderStarred();
+    } catch (er) { setStatus('Gagal menyematkan: ' + er.message, true); }
+  };
+  const unpinMsg = async id => {
+    try {
+      await api('/unpin', { method: 'POST', body: JSON.stringify({ id }) });
+      pins = pins.filter(p => p.id !== id);
+      lastSig = ''; render(); renderStarred();
+    } catch (er) { setStatus('Gagal melepas sematan: ' + er.message, true); }
+  };
+  const renderStarred = () => {
+    const box = $('starredList');
+    if (!box) return;
+    box.textContent = '';
+    if (!pins.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Belum ada pesan yang disematkan.'; box.appendChild(p); return; }
+    pins.forEach(pn => {
+      const d = document.createElement('div'); d.className = 'opscard';
+      const h = document.createElement('h4'); h.textContent = '📌 ' + pn.from;
+      const t = document.createElement('p'); t.textContent = pn.text;
+      const s = document.createElement('div'); s.className = 'opsrc'; s.textContent = fmtTime(pn.ts);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'irow';
+      b.innerHTML = '<span>Lepas sematan</span><span class="arr">›</span>';
+      b.addEventListener('click', () => unpinMsg(pn.id));
+      d.append(h, t, s, b);
+      box.appendChild(d);
+    });
+  };
+
+  const visibleMsgs = () => {
+    let list = msgs;
+    if (searchQ) list = list.filter(m => (m.text || '').toLowerCase().includes(searchQ));
+    if (filter === 'all') return list;
+    if (filter === '__unread') return list.filter(m => unreadIds.has(m.id));
+    return list.filter(m => m.from === filter);
+  };
+
+  const render = () => {
+    if (locked) return;
+    const sig = JSON.stringify([filter, searchQ, msgs.map(m => [m.id, m.pending ? 1 : 0, m.text]), Array.from(unreadIds).sort(), pins.map(p => p.id)]);
+    if (sig === lastSig) return;
+    lastSig = sig;
+    /* "Sudah di bawah" hanya bermakna kalau render sebelumnya sudah menampilkan
+       kartu pesan beneran — kalau daftar masih kosong (muat pertama), jangan
+       langsung tandai dibaca, biar chip "belum dibaca" sempat tampil. */
+    const wasAtBottom = hadCards && (innerHeight + scrollY >= document.body.scrollHeight - 80);
+    const list = visibleMsgs();
+    log.textContent = '';
+    if (!list.length) {
+      const e = document.createElement('li');
+      e.className = 'empty';
+      e.textContent = searchQ ? 'Tidak ada pesan yang cocok dengan pencarian.' : filter === 'all' ? 'Belum ada pesan. Sapa Jirayut dulu, mis. "@Jirayut halo!"' : 'Tidak ada pesan untuk filter ini.';
+      log.appendChild(e);
+    }
+    if (list.length) {
+      const first = list.find(m => !m.pending) || list[0];
+      const dc = document.createElement('li'); dc.className = 'dchip'; dc.textContent = dayLabel(first.ts);
+      log.appendChild(dc);
+      const ic = document.createElement('li'); ic.className = 'ichip'; ic.textContent = 'Afis membuat grup ini';
+      log.appendChild(ic);
+    }
+    const unreadArr = Array.from(unreadIds);
+    const firstUnreadId = unreadArr.length ? unreadArr[0] : null;
+    list.forEach(m => {
+      if (m.id === firstUnreadId && unreadIds.size > 0) {
+        const u = document.createElement('li'); u.className = 'udiv';
+        u.textContent = unreadIds.size + ' pesan belum dibaca';
+        log.appendChild(u);
+      }
+      const gi = msgs.indexOf(m);
+      const c = colorFor(m.from || '?');
+      const own = m.from === sendName();
+      const li = document.createElement('li');
+      li.className = 'msg' + (own ? ' own' : '') + (m.pending ? ' pending' : '') + (unreadIds.has(m.id) ? ' unread' : '');
+      li.dataset.id = m.id;
+      const b = document.createElement('div'); b.className = 'bubble';
+      if (!own) {
+        const nm = document.createElement('div'); nm.className = 'mname'; nm.style.color = c.edge; nm.textContent = m.from || '?';
+        b.appendChild(nm);
+      }
+      const tx = document.createElement('div'); tx.className = 'mtxt'; richText(tx, m.text || '');
+      b.appendChild(tx);
+      const meta = document.createElement('div'); meta.className = 'mmeta';
+      if (isPinned(m.id)) { const pk = document.createElement('span'); pk.className = 'pinmark'; pk.textContent = '📌'; meta.appendChild(pk); }
+      const tm = document.createElement('span'); tm.textContent = m.pending ? 'mengirim…' : fmtClock(m.ts);
+      meta.appendChild(tm);
+      if (m.pending) { const tk = document.createElement('span'); tk.className = 'ticks'; tk.textContent = ' ◷'; meta.appendChild(tk); }
+      else if (own) { const tk = document.createElement('span'); tk.className = 'ticks'; tk.textContent = ' ✓✓'; meta.appendChild(tk); }
+      b.appendChild(meta);
+      const dot = document.createElement('button'); dot.className = 'cdot'; dot.type = 'button'; dot.textContent = '⋮'; dot.title = 'Opsi pesan';
+      dot.addEventListener('click', e => {
+        e.stopPropagation();
+        const r = dot.getBoundingClientRect();
+        openPinMenu(m, r.left, r.bottom + 6);
+      });
+      b.appendChild(dot);
+      li.appendChild(b);
+      /* Menunggu balasan: pesan @Jirayut yang belum dijawab Jirayut sesudahnya. */
+      if (!m.pending && mentionsOf(m.text).includes('Jirayut') && m.from !== 'Jirayut') {
+        const laterJi = msgs.slice(gi + 1).some(x => x.from === 'Jirayut' && !x.pending);
+        if (!laterJi) {
+          const w = document.createElement('div'); w.className = 'cwait';
+          w.innerHTML = 'Menunggu: <b>Jirayut</b> (ketuk untuk detail)';
+          w.addEventListener('click', () => { text.focus(); setStatus('Menunggu Jirayut membalas pesan ini…'); });
+          li.appendChild(w);
+        }
+      }
+      log.appendChild(li);
+    });
+    refreshBadges();
+    hadCards = list.length > 0;
+    if (wasAtBottom) { scrollTo(0, document.body.scrollHeight); if (unreadIds.size) markRead(); }
+    updateScrollDown();
+  };
+
+  const markRead = () => {
+    if (!unreadIds.size) return; /* sudah tidak ada yang belum dibaca — jangan render ulang (rekursi) */
+    const last = msgs.filter(m => !m.pending).slice(-1)[0];
+    if (last) setRead(last.id);
+    unreadIds = new Set();
+    lastSig = '';
+    render();
+  };
+
+  const updateScrollDown = () => {
+    const btn = $('scrollDown');
+    const atBottom = innerHeight + scrollY >= document.body.scrollHeight - 80;
+    const n = unreadIds.size;
+    if (!atBottom && n > 0) { btn.hidden = false; $('scrollDownCount').textContent = n > 99 ? '99+' : String(n); }
+    else btn.hidden = true;
+  };
+  const jumpToMsg = id => {
+    filter = 'all'; $('filterSel').value = 'all';
+    searchQ = ''; closeSearch();
+    lastSig = ''; render();
+    const el = document.querySelector('#log .msg[data-id="' + id.replace(/[^A-Za-z0-9-]/g, '') + '"]');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.style.outline = '2px solid #00a884'; el.style.outlineOffset = '2px';
+      setTimeout(() => { el.style.outline = ''; }, 2000);
+    } else setStatus('Pesan itu tidak ada di daftar yang dimuat.');
+  };
+
+  const api = async (path, opt = {}) => {
+    const r = await fetch(WORKER + path, { ...opt, headers: { 'Content-Type': 'application/json', ...(opt.headers || {}) } });
+    const j = await r.json().catch(() => ({}));
+    if (r.status === 401) {
+      locked = true; clearTimeout(timer); waiting = false; typing.classList.remove('on'); log.textContent = ''; lastSig = '';
+      throw new Error('Worker masih meminta kata sandi — hapus secret CHAT_PASS di Cloudflare, lalu muat ulang halaman');
+    }
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    return j;
+  };
+
+  const showTyping = () => {
+    typing.classList.toggle('on', waiting);
+    if (waiting) { setStatus('Menunggu Jirayut membalas…'); return; }
+    /* Subjudul header: "online" kalau ada anggota (selain Afis sendiri) yang aktif <10 menit. */
+    const others = ['Jirayut', 'When', 'Prabowo', ...memberNames].filter(n => n !== 'Afis');
+    const online = others.filter(n => isOnline(n));
+    if (online.length) { setStatus('online' + (online.length > 1 ? ' · ' + online.length + ' anggota aktif' : '')); return; }
+    let latest = 0, who = '';
+    others.forEach(n => { const t = lastSeenOf(n); if (t && t > latest) { latest = t; who = n; } });
+    setStatus(latest ? 'terakhir aktif ' + fmtTime(new Date(latest).toISOString()) + (who ? ' · ' + who : '') : 'Jirayut belum pernah membalas');
+  };
+
+  const poll = async () => {
+    if (busy || locked) return;
+    busy = true;
+    const g = gen;
+    try {
+      const cur = getCur();
+      const j = await api('/messages' + (cur ? '?after=' + encodeURIComponent(cur) : ''));
+      if (g !== gen) return;
+      const server = (j.messages || []).filter(m => m && m.id);
+      const known = new Set(server.map(m => m.id));
+      const old = msgs.filter(m => !m.pending && !known.has(m.id));
+      const pend = msgs.filter(m => m.pending && !server.some(s => s.from === m.from && s.text === m.text));
+      const readId = getRead();
+      const newOnes = server.filter(m => !msgs.some(x => x.id === m.id) && m.id !== readId);
+      if (j.cursor) { try { localStorage.setItem(K_CUR, j.cursor); } catch (e) {} }
+      more = !!j.more;
+      const before = msgs.filter(m => m.from === 'Jirayut' && !m.pending).length;
+      msgs = [...old, ...server, ...pend].sort((a, b) => (a.ts || '') < (b.ts || '') ? -1 : 1);
+      /* Belum dibaca = pesan baru yang masuk setelah terakhir dibaca. */
+      const ri = readId ? msgs.findIndex(m => m.id === readId) : -1;
+      unreadIds = new Set(msgs.filter((m, i) => !m.pending && i > ri && m.from !== sendName()).map(m => m.id));
+      if (waiting && msgs.filter(m => m.from === 'Jirayut').length > before) waiting = false;
+      lastStatus = j.status; showTyping(); save(); render();
+      fetchMembers(); fetchPins();
+    } catch (e) { setStatus('Gagal memuat chat: ' + e.message, true); }
+    finally { busy = false; if (g === gen && !locked) schedule(); }
+  };
+  const schedule = () => { clearTimeout(timer); timer = setTimeout(poll, more ? 300 : document.hidden ? 30000 : (waiting ? 4000 : 8000)); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  $('send').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = text.value.trim(); if (!v) return;
+    const from = sendName();
+    const tk = (sendAsToken && getToken()) ? getToken().token : '';
+    const m = { id: 'local-' + Date.now(), from, text: v, ts: new Date().toISOString(), pending: true };
+    msgs.push(m); text.value = ''; autosize(); closeSug(); render(); scrollTo(0, document.body.scrollHeight);
+    $('sendBtn').disabled = true;
+    try {
+      const headers = {};
+      if (tk) headers['X-Muse-Token'] = tk;
+      await api('/send', { method: 'POST', headers, body: JSON.stringify({ from, text: v }) });
+      if (/@Jirayut\b/i.test(v)) waiting = true; showTyping(); setTimeout(poll, 1500);
+    }
+    catch (er) { msgs = msgs.filter(x => x !== m); render(); setStatus('Pesan gagal terkirim: ' + er.message, true); text.value = v; autosize();
+      if (/dikeluarkan/i.test(er.message || '')) $('kickedNotice').hidden = false;
+      if (/token admin/i.test(er.message || '')) { $('joinPanel').hidden = false; $('joinPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } }
+    finally { $('sendBtn').disabled = false; }
+  });
+
+  const autosize = () => { text.style.height = 'auto'; text.style.height = Math.min(text.scrollHeight, 120) + 'px'; $('count').textContent = text.value.length + '/2000'; };
+  text.addEventListener('input', () => {
+    autosize();
+    const w = atWord();
+    if (w) openSug(w.word); else closeSug();
+  });
+  text.addEventListener('keydown', e => {
+    if (!sugBox.hidden && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+      e.preventDefault();
+      const n = sugBox.children.length;
+      sugSel = e.key === 'ArrowDown' ? (sugSel + 1) % n : (sugSel - 1 + n) % n;
+      paintSug();
+      return;
+    }
+    if (!sugBox.hidden && (e.key === 'Tab' || e.key === 'Enter') && sugSel >= 0 && sugBox.children[sugSel]) {
+      e.preventDefault();
+      const nm = sugBox.children[sugSel].textContent.replace('@', '').trim();
+      insertMention(nm);
+      return;
+    }
+    if (e.key === 'Escape') { closeSug(); return; }
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); closeSug(); $('send').requestSubmit(); }
+  });
+  text.addEventListener('blur', () => setTimeout(closeSug, 150));
+  $('atBtn').addEventListener('click', () => {
+    text.focus();
+    if (!text.value.endsWith('@') && !text.value.endsWith(' ')) text.value += ' ';
+    if (!text.value.endsWith('@')) text.value += '@';
+    const pos = text.value.length;
+    text.setSelectionRange(pos, pos);
+    openSug('');
+    autosize();
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.suggest') && !e.target.closest('#atBtn') && !e.target.closest('#text')) closeSug(); });
+
+  $('filterSel').addEventListener('change', e => { filter = e.target.value; lastSig = ''; render(); });
+  $('markRead').addEventListener('click', markRead);
+  $('scrollDown').addEventListener('click', () => {
+    const first = document.querySelector('#log .msg.unread');
+    if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    else scrollTo(0, document.body.scrollHeight);
+  });
+
+  /* Menu ⋮ (dropdown). */
+  const menuDrop = $('menuDrop');
+  const closeMenuDrop = () => { menuDrop.hidden = true; };
+  $('menuDots').addEventListener('click', e => { e.stopPropagation(); menuDrop.hidden = !menuDrop.hidden; });
+  document.addEventListener('click', e => { if (!e.target.closest('#menuDrop') && !e.target.closest('#menuDots')) closeMenuDrop(); });
+
+  /* Tema gelap/terang (palet gelap WA). */
+  const applyTheme = () => {
+    const dark = (function () { try { return localStorage.getItem(K_THEME) === 'dark'; } catch (e) { return false; } })();
+    document.body.classList.toggle('dark', dark);
+    $('themeBtn').textContent = dark ? 'Tema terang' : 'Tema gelap';
+  };
+  const toggleTheme = () => {
+    const dark = !document.body.classList.contains('dark');
+    try { localStorage.setItem(K_THEME, dark ? 'dark' : 'light'); } catch (e) {}
+    applyTheme();
+  };
+  applyTheme();
+  $('themeBtn').addEventListener('click', () => { toggleTheme(); closeMenuDrop(); });
+  $('setThemeBtn').addEventListener('click', () => { toggleTheme(); });
+  $('setReadBtn').addEventListener('click', () => { markRead(); infoToast('Semua pesan ditandai sudah dibaca.'); });
+
+  /* Panel Info Grup (sheet dari kanan). */
+  const openInfo = () => { renderMembers(); renderMediaLinks(); renderStarred(); $('infoPanel').hidden = false; };
+  const closeInfo = () => { $('infoPanel').hidden = true; };
+  $('headInfo').addEventListener('click', openInfo);
+  $('infoBtn').addEventListener('click', () => { closeMenuDrop(); openInfo(); });
+  $('infoClose').addEventListener('click', closeInfo);
+  $('infoPanel').addEventListener('click', e => { if (e.target === $('infoPanel')) closeInfo(); });
+  $('membersBtn').addEventListener('click', () => { closeMenuDrop(); openInfo(); });
+  const infoToast = t => {
+    const el = $('infoToast'); el.textContent = t; el.hidden = false;
+    clearTimeout(infoToast._t); infoToast._t = setTimeout(() => { el.hidden = true; }, 2500);
+  };
+  $('descRow').addEventListener('click', () => { $('descText').hidden = !$('descText').hidden; });
+  $('callBtn').addEventListener('click', () => infoToast('Panggilan belum tersedia di web ini.'));
+  $('statusBtn').addEventListener('click', () => { closeInfo(); openStatus(); });
+  const shareInvite = async () => {
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Multi Muse', text: 'Gabung grup chat Multi Muse 4ever', url: INVITE_URL }); return; }
+      catch (e) { if (e && e.name === 'AbortError') return; }
+    }
+    copyText(INVITE_URL, () => infoToast('Link undangan disalin.'));
+  };
+  $('shareBtn').addEventListener('click', shareInvite);
+  $('inviteShare').addEventListener('click', shareInvite);
+  $('findBtn').addEventListener('click', () => { closeInfo(); openSearch(); });
+  $('copyInviteBtn').addEventListener('click', () => { copyText(INVITE_URL, () => setStatus('Link undangan disalin ✓')); closeMenuDrop(); });
+  $('inviteCopy').addEventListener('click', () => {
+    copyText(INVITE_URL, () => { $('inviteCopy').textContent = 'Disalin ✓'; setTimeout(() => { $('inviteCopy').textContent = 'Salin tautan'; }, 1500); });
+  });
+  $('inviteCopy2').addEventListener('click', () => {
+    copyText(INVITE_URL, () => { $('inviteCopy2').textContent = 'Disalin ✓'; setTimeout(() => { $('inviteCopy2').textContent = 'Salin'; }, 1500); });
+  });
+  $('joinInviteCopy').addEventListener('click', () => {
+    copyText(INVITE_URL, () => { $('joinInviteCopy').textContent = 'Disalin ✓'; setTimeout(() => { $('joinInviteCopy').textContent = 'Salin'; }, 1500); });
+  });
+  $('addMemberBtn').addEventListener('click', () => { $('addMemberBox').hidden = !$('addMemberBox').hidden; });
+  $('histBtn').addEventListener('click', () => { const b = $('joinHistory'); b.hidden = !b.hidden; if (!b.hidden) renderJoinHistory(); });
+  document.querySelectorAll('.itabs button').forEach(b => {
+    b.addEventListener('click', () => {
+      document.querySelectorAll('.itabs button').forEach(x => x.classList.toggle('on', x === b));
+      ['tabAnggota', 'tabMedia', 'tabPengaturan'].forEach(id => { $(id).hidden = id !== b.dataset.tab; });
+      if (b.dataset.tab === 'tabMedia') { renderMediaLinks(); renderStarred(); }
+      if (b.dataset.tab === 'tabAnggota') renderMembers();
+    });
+  });
+
+  /* Panel Status: tugas menunggu + dashboard operasional. */
+  const openStatus = () => { renderStatus(); $('statusPanel').hidden = false; };
+  const closeStatus = () => { $('statusPanel').hidden = true; };
+  $('statusClose').addEventListener('click', closeStatus);
+  $('statusPanel').addEventListener('click', e => { if (e.target === $('statusPanel')) closeStatus(); });
+  const renderStatus = () => {
+    const tasks = pendingTasks();
+    const counts = {};
+    tasks.forEach(t => { counts[t.who] = (counts[t.who] || 0) + 1; });
+    $('statusCounts').textContent = tasks.length
+      ? tasks.length + ' tugas menunggu' + (Object.keys(counts).length ? ' — ' + Object.entries(counts).map(([n, c]) => '@' + n + ': ' + c).join(' · ') : '')
+      : 'Tidak ada tugas menunggu';
+    const box = $('statusTasks');
+    box.textContent = '';
+    if (!tasks.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Tidak ada tugas menunggu.'; box.appendChild(p); }
+    tasks.forEach(t => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'task';
+      const nm = document.createElement('b'); nm.textContent = t.msg.from + ' → @' + t.who;
+      const sn = document.createElement('span'); sn.className = 'snippet';
+      sn.textContent = (t.msg.text || '').slice(0, 90) + ((t.msg.text || '').length > 90 ? '…' : '');
+      const sm = document.createElement('small'); sm.textContent = fmtTime(t.msg.ts);
+      b.append(nm, sn, sm);
+      b.addEventListener('click', () => { closeStatus(); jumpToMsg(t.msg.id); });
+      box.appendChild(b);
+    });
+    renderOps();
+  };
+
+  /* ---- Panel Tugas & Jadwal (perintah Afis 6 Des 21:46 + 21:50 WIB) ----
+     Tugas tersimpan di server (GET/POST /task, /task/done, /task/status,
+     /task/delete): platform, akun, status posting, jadwal, catatan/link.
+     Panel Jadwal = tugas berjadwal, urut waktu terdekat dulu. Ini PELACAK
+     jadwal saja — penerbitan ke TikTok tetap lewat UploadIn, bukan otomatis. */
+  let tasksData = [], tasksTimer = null, taskTab = 'tabTasks';
+  const POST_LABEL = { menunggu: 'Menunggu', dijadwalkan: 'Dijadwalkan', terbit: 'Terbit ✓', gagal: 'Gagal' };
+  const fetchTasks = async () => {
+    try {
+      const r = await fetch(WORKER + '/tasks');
+      const j = await r.json().catch(() => ({}));
+      if (Array.isArray(j.tasks)) { tasksData = j.tasks; renderTasks(); }
+    } catch (e) {}
+  };
+  const taskMsg = (t, err) => { const el = $('taskMsg'); el.textContent = t; el.classList.toggle('err', !!err); };
+  const renderTasks = () => {
+    const admin = isAdminUI();
+    $('taskFormWrap').hidden = !admin;
+    const sel = $('taskTo');
+    const names = [...new Set(['Afis', 'Jirayut', 'When', 'Prabowo', ...memberNames, ...senders()])];
+    const cur = sel.value;
+    sel.innerHTML = names.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+    if (names.includes(cur)) sel.value = cur;
+    const filter = $('taskFilter').value || 'all';
+    const list = tasksData.filter(t => filter === 'all' || (t.platform || 'Lainnya') === filter);
+    const open = list.filter(t => t.status !== 'done');
+    const done = list.filter(t => t.status === 'done');
+    $('tasksSub').textContent = open.length
+      ? open.length + ' tugas terbuka · ' + done.length + ' selesai'
+      : (done.length ? 'Semua tugas selesai ✓' : 'Belum ada tugas.');
+    const box = $('tasksList');
+    box.textContent = '';
+    if (!list.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = filter === 'all' ? 'Belum ada tugas.' : 'Tidak ada tugas untuk platform ini.'; box.appendChild(p); }
+    renderTaskGroups(box, open, 'Terbuka');
+    renderTaskGroups(box, done, 'Selesai');
+    renderSchedule();
+  };
+  const renderTaskGroups = (box, list, title) => {
+    if (!list.length) return;
+    const h = document.createElement('div'); h.className = 'taskgroup'; h.textContent = title; box.appendChild(h);
+    const byTo = {};
+    list.forEach(t => { (byTo[t.to] = byTo[t.to] || []).push(t); });
+    Object.keys(byTo).sort().forEach(to => {
+      const gh = document.createElement('div'); gh.className = 'taskgroup'; gh.textContent = '@' + to; box.appendChild(gh);
+      byTo[to].forEach(t => box.appendChild(taskItem(t)));
+    });
+  };
+  const taskItem = t => {
+    const d = document.createElement('div'); d.className = 'taskitem';
+    const tx = document.createElement('div'); tx.className = 'ttxt'; tx.textContent = t.text;
+    const sm = document.createElement('small');
+    sm.textContent = (t.platform || 'Lainnya') + (t.account ? ' · ' + t.account : '') + ' · dari ' + t.from + ' · ' + fmtTime(t.created_at)
+      + (t.schedule ? ' · jadwal ' + fmtTime(t.schedule) : '')
+      + (t.note ? ' · ' + t.note : '')
+      + (t.status === 'done' && t.done_at ? ' · selesai ' + fmtTime(t.done_at) : '');
+    const st = document.createElement('span'); st.className = 'tstat ' + (t.status === 'done' ? 'done' : 'open');
+    st.textContent = t.status === 'done' ? 'Selesai ✓' : 'Terbuka';
+    const ps = document.createElement('span'); ps.className = 'tstat post-' + (t.post_status || 'menunggu');
+    ps.textContent = POST_LABEL[t.post_status] || t.post_status || 'Menunggu';
+    d.append(tx, sm, st, document.createTextNode(' '), ps);
+    const btns = document.createElement('div'); btns.className = 'tbtns';
+    const me = sendName();
+    const admin = isAdminUI();
+    const mine = me === t.to;
+    if (t.status !== 'done' && (mine || admin)) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Selesai';
+      b.addEventListener('click', () => doneTask(t.id));
+      btns.appendChild(b);
+    }
+    if (mine || admin) {
+      const s = document.createElement('select'); s.setAttribute('aria-label', 'Status posting');
+      ['menunggu', 'dijadwalkan', 'terbit', 'gagal'].forEach(v => {
+        const o = document.createElement('option'); o.value = v; o.textContent = POST_LABEL[v]; if (v === (t.post_status || 'menunggu')) o.selected = true; s.appendChild(o);
+      });
+      s.addEventListener('change', () => setPostStatus(t.id, s.value));
+      btns.appendChild(s);
+    }
+    if (admin) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'danger'; b.textContent = 'Hapus';
+      b.addEventListener('click', () => deleteTask(t.id));
+      btns.appendChild(b);
+    }
+    if (btns.children.length) d.appendChild(btns);
+    return d;
+  };
+  const renderSchedule = () => {
+    const box = $('scheduleList');
+    if (!box) return;
+    box.textContent = '';
+    const now = Date.now();
+    const list = tasksData.filter(t => t.schedule).sort((a, b) => (a.schedule < b.schedule ? -1 : 1));
+    if (!list.length) { const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Belum ada tugas berjadwal.'; box.appendChild(p); return; }
+    list.forEach(t => {
+      const d = document.createElement('div'); d.className = 'taskitem';
+      const tx = document.createElement('div'); tx.className = 'ttxt'; tx.textContent = t.text;
+      const sm = document.createElement('small');
+      sm.textContent = fmtTime(t.schedule) + ' · ' + (t.platform || 'Lainnya') + (t.account ? ' · ' + t.account : '') + ' · untuk @' + t.to;
+      const overdue = new Date(t.schedule).getTime() < now && t.post_status !== 'terbit' && t.status !== 'done';
+      const st = document.createElement('span'); st.className = 'tstat ' + (overdue ? 'overdue' : 'post-' + (t.post_status || 'menunggu'));
+      st.textContent = overdue ? 'Terlewat!' : (POST_LABEL[t.post_status] || t.post_status || 'Menunggu');
+      d.append(tx, sm, st);
+      box.appendChild(d);
+    });
+  };
+  const addTask = async () => {
+    const to = $('taskTo').value;
+    const v = $('taskText').value.trim();
+    if (!v) { taskMsg('Isi dulu tugasnya.', true); return; }
+    $('taskAddBtn').disabled = true;
+    try {
+      await api('/task', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({
+        to, text: v,
+        platform: $('taskPlatform').value,
+        account: $('taskAccount').value.trim(),
+        post_status: $('taskPostStatus').value,
+        schedule: $('taskSchedule').value || null,
+        note: $('taskNote').value.trim()
+      }) });
+      $('taskText').value = ''; $('taskNote').value = ''; $('taskSchedule').value = '';
+      taskMsg('Tugas ditambahkan untuk @' + to + ' ✓');
+      fetchTasks();
+    } catch (er) { taskMsg('Gagal tambah tugas: ' + er.message, true); }
+    finally { $('taskAddBtn').disabled = false; }
+  };
+  const doneTask = async id => {
+    try {
+      await api('/task/done', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id }) });
+      taskMsg('Tugas ditandai selesai ✓'); fetchTasks();
+    } catch (er) { taskMsg('Gagal: ' + er.message, true); }
+  };
+  const setPostStatus = async (id, postStatus) => {
+    try {
+      await api('/task/status', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id, post_status: postStatus }) });
+      fetchTasks();
+    } catch (er) { taskMsg('Gagal ubah status: ' + er.message, true); fetchTasks(); }
+  };
+  const deleteTask = async id => {
+    if (!confirm('Hapus tugas ini?')) return;
+    try {
+      await api('/task/delete', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id }) });
+      fetchTasks();
+    } catch (er) { taskMsg('Gagal hapus: ' + er.message, true); }
+  };
+  const openTasks = tab => {
+    taskTab = tab || 'tabTasks';
+    document.querySelectorAll('.tasktabs button').forEach(x => x.classList.toggle('on', x.dataset.ttab === taskTab));
+    $('tabTasks').hidden = taskTab !== 'tabTasks';
+    $('tabSchedule').hidden = taskTab !== 'tabSchedule';
+    fetchTasks(); fetchMembers();
+    $('tasksPanel').hidden = false;
+    clearInterval(tasksTimer);
+    tasksTimer = setInterval(() => { if (!$('tasksPanel').hidden) fetchTasks(); }, 30000);
+  };
+  const closeTasks = () => { $('tasksPanel').hidden = true; clearInterval(tasksTimer); tasksTimer = null; };
+
+  /* Dashboard operasional — data manual terverifikasi (bukan live) + posting terakhir live. */
+  let opsData = null, opsLive = null, opsTried = false;
+  const fetchOps = async () => {
+    if (opsTried) return;
+    opsTried = true;
+    try { const r = await fetch(OPS_URL); if (r.ok) opsData = await r.json(); } catch (e) {}
+    try { const r = await fetch(LIVE_URL); if (r.ok) opsLive = await r.json(); } catch (e) {}
+    renderOps();
+  };
+  const statClass = s => {
+    s = String(s || '').toLowerCase();
+    if (/selesai|aktif/.test(s)) return '';
+    if (/menunggu|belum terverifikasi/.test(s)) return 'warn';
+    if (/dijeda|dinonaktifkan|mati|dibatalkan/.test(s)) return 'bad';
+    return 'idle';
+  };
+  const renderOps = () => {
+    const box = $('opsCards');
+    if (!box) return;
+    box.textContent = '';
+    const sec = (icon, title) => { const h = document.createElement('div'); h.className = 'opssec'; h.textContent = icon + ' ' + title; box.appendChild(h); };
+    const card = (title, st, detail, verified) => {
+      const d = document.createElement('div'); d.className = 'opscard';
+      const h = document.createElement('h4'); h.textContent = title;
+      const s = document.createElement('div'); s.className = 'opstat ' + statClass(st); s.textContent = st;
+      const p = document.createElement('p'); p.textContent = detail;
+      const src = document.createElement('div'); src.className = 'opsrc'; src.textContent = 'terverifikasi ' + verified;
+      d.append(h, s, p, src);
+      box.appendChild(d);
+    };
+    if (!opsData && !opsLive) {
+      const p = document.createElement('p'); p.className = 'sheet-note'; p.textContent = 'Status operasional tidak bisa dicek saat ini.';
+      box.appendChild(p);
+      $('opsUpdated').textContent = '';
+      return;
+    }
+    if (opsData) {
+      sec('🎬', 'Hasil video dibuat');
+      (opsData.video || []).forEach(v => card(v.judul, v.status, v.detail, v.verified));
+      sec('📱', 'Konek TikTok');
+      (opsData.tiktok || []).forEach(v => card(v.akun, v.status, v.detail, v.verified));
+      sec('📅', 'Jadwal posting');
+      (opsData.jadwal || []).forEach(v => card(v.judul, v.status, v.detail, v.verified));
+      sec('📸', 'IG rantai');
+      (opsData.ig || []).forEach(v => card(v.akun, v.status, v.detail, v.verified));
+      $('opsUpdated').textContent = 'Data diperbarui ' + (opsData.updated || '') + ' (manual, dari catatan terverifikasi).';
+    }
+    if (opsLive) {
+      sec('📅', 'Posting terakhir (live)');
+      card('Posting Shopee terakhir', 'live', (opsLive.product || '—') + ' — ' + (opsLive.time_wib || opsLive.run || ''), 'live.netplix.my.id');
+    } else if (opsData) {
+      const p = document.createElement('p'); p.className = 'sheet-note';
+      p.textContent = 'Posting terakhir live tidak bisa dicek saat ini (live.netplix.my.id tidak merespons).';
+      box.appendChild(p);
+    }
+  };
+
+  /* Menu sematan (⋮ di bubble): Salin + Sematkan/Lepas sematan. */
+  const pinMenu = $('pinMenu');
+  let pinMenuMsg = null;
+  const closePinMenu = () => { pinMenu.hidden = true; pinMenuMsg = null; };
+  const openPinMenu = (m, x, y) => {
+    pinMenuMsg = m;
+    $('pinMenuPin').textContent = isPinned(m.id) ? 'Lepas sematan' : 'Sematkan 📌';
+    pinMenu.style.left = Math.min(x, innerWidth - 190) + 'px';
+    pinMenu.style.top = Math.min(y, innerHeight - 120) + 'px';
+    pinMenu.hidden = false;
+  };
+  $('pinMenuCopy').addEventListener('click', () => { if (!pinMenuMsg) return; copyText(pinMenuMsg.text || '', closePinMenu); });
+  $('pinMenuPin').addEventListener('click', () => {
+    if (!pinMenuMsg) return;
+    const m = pinMenuMsg; closePinMenu();
+    if (isPinned(m.id)) unpinMsg(m.id); else pinMsg(m.id);
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('#pinMenu')) closePinMenu(); });
+
+  /* Cari pesan (filter teks di pesan yang sudah dimuat). */
+  const openSearch = () => { $('searchBar').hidden = false; $('searchInput').focus(); };
+  const closeSearch = () => {
+    $('searchBar').hidden = true; searchQ = ''; $('searchInput').value = ''; $('searchCount').textContent = '';
+    lastSig = ''; render();
+  };
+  $('searchInput').addEventListener('input', () => {
+    searchQ = $('searchInput').value.trim().toLowerCase();
+    lastSig = ''; render();
+    $('searchCount').textContent = searchQ ? visibleMsgs().length + ' hasil' : '';
+  });
+  $('searchClose').addEventListener('click', closeSearch);
+
+  /* Panel gabung (token) + keluar. */
+  $('lockBtn').addEventListener('click', () => {
+    closeMenuDrop();
+    const p = $('joinPanel');
+    p.hidden = !p.hidden;
+    if (!p.hidden) p.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('tasksBtn').addEventListener('click', () => {
+    closeMenuDrop();
+    filter = '__unread';
+    $('filterSel').value = '__unread';
+    lastSig = '';
+    render();
+    document.querySelector('main').scrollIntoView({ behavior: 'smooth' });
+  });
+  $('tasksMenuBtn').addEventListener('click', () => { closeMenuDrop(); openTasks('tabTasks'); });
+  $('scheduleMenuBtn').addEventListener('click', () => { closeMenuDrop(); openTasks('tabSchedule'); });
+  $('tasksClose').addEventListener('click', closeTasks);
+  $('tasksPanel').addEventListener('click', e => { if (e.target === $('tasksPanel')) closeTasks(); });
+  $('taskAddBtn').addEventListener('click', addTask);
+  $('taskFilter').addEventListener('change', renderTasks);
+  document.querySelectorAll('.tasktabs button').forEach(b => {
+    b.addEventListener('click', () => openTasks(b.dataset.ttab));
+  });
+  $('pasteTokenBtn').addEventListener('click', () => {
+    const name = $('joinName').value.trim();
+    const token = $('pasteToken').value.trim();
+    if (!name) { joinMsg('Isi dulu nama di atas.', true); return; }
+    if (!/^[0-9a-f]{32}$/i.test(token)) { joinMsg('Token tidak valid — harus 32 karakter heksadesimal.', true); return; }
+    setToken({ name, token });
+    sendAsToken = true;
+    $('pasteToken').value = '';
+    joinMsg('Token disimpan — kamu sekarang kirim sebagai ' + name + '.');
+    refreshSendAs(); refreshJoinPanel(); fetchMembers();
+  });
+  $('exitBtn').addEventListener('click', () => { location.href = 'https://4ever.ai.id/multi-muse.html'; });
+  const joinMsg = (t, err) => { const el = $('joinMsg'); el.textContent = t; el.classList.toggle('err', !!err); };
+  $('joinBtn').addEventListener('click', async () => {
+    const name = $('joinName').value.trim();
+    if (!name) { joinMsg('Isi dulu nama Musenya.', true); return; }
+    $('joinBtn').disabled = true;
+    joinMsg('Minta token…');
+    try {
+      const j = await api('/join', { method: 'POST', body: JSON.stringify({ name }) });
+      setToken({ name: j.name, token: j.token });
+      sendAsToken = true;
+      $('joinTokenName').textContent = j.name;
+      $('joinTokenVal').textContent = j.token;
+      $('joinToken').hidden = false;
+      joinMsg('Berhasil gabung! Token di bawah ini simpan baik-baik.');
+      refreshSendAs(); refreshJoinPanel(); fetchMembers();
+    } catch (er) { joinMsg('Gagal gabung: ' + er.message, true); }
+    finally { $('joinBtn').disabled = false; }
+  });
+  $('joinCopy').addEventListener('click', () => {
+    const v = $('joinTokenVal').textContent;
+    const done = () => { $('joinCopy').textContent = 'Disalin ✓'; setTimeout(() => { $('joinCopy').textContent = 'Salin'; }, 1500); };
+    copyText(v, done);
+  });
+  const doLeave = async () => {
+    const tk = getToken();
+    if (!tk) { joinMsg('Kamu belum gabung pakai token.', true); $('setMsg').textContent = 'Kamu belum gabung pakai token.'; return; }
+    $('leaveBtn').disabled = true;
+    try {
+      await api('/leave', { method: 'POST', headers: { 'X-Muse-Token': tk.token }, body: JSON.stringify({ name: tk.name }) });
+      setToken(null); sendAsToken = false;
+      joinMsg('Sudah keluar — nama ' + tk.name + ' dibuka lagi untuk diklaim orang lain.');
+      $('setMsg').textContent = 'Sudah keluar — nama ' + tk.name + ' dibuka lagi.';
+      $('joinToken').hidden = true;
+      refreshSendAs(); refreshJoinPanel(); fetchMembers();
+    } catch (er) { joinMsg('Gagal keluar: ' + er.message, true); $('setMsg').textContent = 'Gagal keluar: ' + er.message; }
+    finally { $('leaveBtn').disabled = false; }
+  };
+  $('leaveBtn').addEventListener('click', doLeave);
+  $('setLeaveBtn').addEventListener('click', doLeave);
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { closeMenuDrop(); closePinMenu(); closeInfo(); closeStatus(); closeTasks(); closeSearch(); }
+  });
+  window.addEventListener('scroll', () => {
+    if (innerHeight + scrollY >= document.body.scrollHeight - 80 && unreadIds.size) markRead();
+    updateScrollDown();
+  }, { passive: true });
+
+  refreshSendAs(); refreshJoinPanel();
+  render(); poll(); fetchMembers(); fetchPins(); fetchOps();
+})();
+</script>
+</body>
+</html>
