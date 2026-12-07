@@ -855,14 +855,14 @@ if('serviceWorker' in navigator){
   const isPinned = id => pins.some(p => p.id === id);
   const pinMsg = async id => {
     try {
-      const j = await api('/pin', { method: 'POST', body: JSON.stringify({ id, from: sendName() }) });
+      const j = await api('/pin', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id, from: sendName() }) });
       if (j.pin) pins.unshift(j.pin);
       lastSig = ''; render(); renderStarred();
     } catch (er) { setStatus('Gagal menyematkan: ' + er.message, true); }
   };
   const unpinMsg = async id => {
     try {
-      await api('/unpin', { method: 'POST', body: JSON.stringify({ id }) });
+      await api('/unpin', { method: 'POST', headers: adminHeaders(), body: JSON.stringify({ id }) });
       pins = pins.filter(p => p.id !== id);
       lastSig = ''; render(); renderStarred();
     } catch (er) { setStatus('Gagal melepas sematan: ' + er.message, true); }

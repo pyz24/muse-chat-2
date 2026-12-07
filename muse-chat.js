@@ -99,6 +99,12 @@ const sends = new Map();
 const MAX_JOINS = 5, JOIN_WINDOW = 60 * 60 * 1000;
 const joins = new Map();
 const PROTECTED = { Jirayut: 'MUSE_SECRET', When: 'WHEN_SECRET', Prabowo: 'PRABOWO_SECRET' };
+// Nama yang tidak boleh diklaim via open join — dicek case-insensitive setelah trim.
+const RESERVED = [...Object.keys(PROTECTED), 'Afis', 'Sistem'];
+const canonicalReserved = n => {
+  const k = String(n || '').trim().toLowerCase();
+  return RESERVED.find(p => p.toLowerCase() === k) || null;
+};
 const ONLINE_MS = 10 * 60 * 1000;
 
 const newId = () => Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
@@ -204,9 +210,9 @@ export default {
       const b = await request.json().catch(() => ({}));
       const name = String(b.name || '').trim();
       if (!validName(name)) return json({ error: 'nama tidak valid (1-30 karakter, huruf/angka/spasi/._-)' }, 400);
-      if (name === 'Afis' || name === 'Sistem' || PROTECTED[name]) return json({ error: 'nama itu sudah dipakai' }, 409);
+      if (canonicalReserved(name)) return json({ error: 'nama itu sudah dipakai' }, 409);
       const kicked0 = await loadKicked();
-      if (kicked0.includes(name)) return json({ error: 'nama ini sedang di-kick dari grup — minta Afis membatalkannya dulu' }, 403);
+      if (kicked0.some(k => String(k).toLowerCase() === name.toLowerCase())) return json({ error: 'nama ini sedang di-kick dari grup — minta Afis membatalkannya dulu' }, 403);
       const members = await loadMembers();
       if (members[name]) return json({ error: 'nama sudah diklaim — minta tokennya ke pemiliknya' }, 409);
       const token = newToken();
@@ -225,9 +231,10 @@ export default {
       joins.set(sip, q);
 
       const b = await request.json().catch(() => ({}));
-      const name = String(b.name || '').trim();
-      if (!validName(name)) return json({ error: 'nama tidak valid (1-30 karakter, huruf/angka/spasi/._-)' }, 400);
-      if (!PROTECTED[name]) return json({ error: 'endpoint ini hanya untuk nama yang dilindungi (Jirayut/When/Prabowo)' }, 400);
+      const raw = String(b.name || '').trim();
+      if (!validName(raw)) return json({ error: 'nama tidak valid (1-30 karakter, huruf/angka/spasi/._-)' }, 400);
+      const name = canonicalReserved(raw);
+      if (!name || !PROTECTED[name]) return json({ error: 'endpoint ini hanya untuk nama yang dilindungi (Jirayut/When/Prabowo)' }, 400);
       const expected = env[PROTECTED[name]];
       const given = String(b.secret || '');
       if (!expected) return json({ error: 'posting ' + name + ' belum dikonfigurasi' }, 403);
@@ -260,7 +267,7 @@ export default {
       const b = await request.json().catch(() => ({}));
       const name = String(b.name || '').trim();
       if (!validName(name)) return json({ error: 'nama tidak valid' }, 400);
-      if (name === 'Afis' || PROTECTED[name] || name === 'Sistem') return json({ error: 'nama itu tidak bisa dikeluarkan' }, 400);
+      if (canonicalReserved(name)) return json({ error: 'nama itu tidak bisa dikeluarkan' }, 400);
       const members = await loadMembers();
       if (!members[name]) return json({ error: 'nama itu bukan anggota grup' }, 404);
       delete members[name];
@@ -350,16 +357,17 @@ export default {
     if (request.method === 'POST' && url.pathname === '/task/done') {
       const sip = request.headers.get('CF-Connecting-IP') || 'unknown';
       if (hitLimit(sends, sip, MAX_SENDS, SEND_WINDOW)) return json({ error: 'terlalu banyak pesan, coba lagi sebentar' }, 429);
+      const admin = await isAdmin();
+      const who = admin ? 'Afis' : await authMember();
+      const denied = () => json({ error: 'hanya anggota yang dituju atau admin yang bisa menandai selesai' }, 403);
+      if (!who) return denied();
       const b = await request.json().catch(() => ({}));
       const id = String(b.id || '');
       const tasks = await loadTasks();
       const t = tasks.find(x => x.id === id);
-      if (!t) return json({ error: 'tugas tidak ditemukan' }, 404);
+      if (!t && admin) return json({ error: 'tugas tidak ditemukan' }, 404);
+      if (!t || (!admin && who !== t.to)) return denied();
       if (t.status === 'done') return json({ ok: true, task: t });
-      const given = request.headers.get('X-Muse-Token') || '';
-      const members = await loadMembers();
-      const mine = !!(members[t.to] && given && safeEq(given, members[t.to].token));
-      if (!mine && !(await isAdmin())) return json({ error: 'hanya anggota yang dituju atau admin yang bisa menandai selesai' }, 403);
       t.status = 'done'; t.done_at = new Date().toISOString();
       await saveTasks(tasks);
       return json({ ok: true, task: t });
@@ -368,17 +376,18 @@ export default {
     if (request.method === 'POST' && url.pathname === '/task/status') {
       const sip = request.headers.get('CF-Connecting-IP') || 'unknown';
       if (hitLimit(sends, sip, MAX_SENDS, SEND_WINDOW)) return json({ error: 'terlalu banyak pesan, coba lagi sebentar' }, 429);
+      const admin = await isAdmin();
+      const who = admin ? 'Afis' : await authMember();
+      const denied = () => json({ error: 'hanya anggota yang dituju atau admin yang bisa mengubah status posting' }, 403);
+      if (!who) return denied();
       const b = await request.json().catch(() => ({}));
       const id = String(b.id || '');
       const postStatus = String(b.post_status || '');
       if (!POST_STATUS.includes(postStatus)) return json({ error: 'status posting tidak dikenal (menunggu/dijadwalkan/terbit/gagal)' }, 400);
       const tasks = await loadTasks();
       const t = tasks.find(x => x.id === id);
-      if (!t) return json({ error: 'tugas tidak ditemukan' }, 404);
-      const given = request.headers.get('X-Muse-Token') || '';
-      const members = await loadMembers();
-      const mine = !!(members[t.to] && given && safeEq(given, members[t.to].token));
-      if (!mine && !(await isAdmin())) return json({ error: 'hanya anggota yang dituju atau admin yang bisa mengubah status posting' }, 403);
+      if (!t && admin) return json({ error: 'tugas tidak ditemukan' }, 404);
+      if (!t || (!admin && who !== t.to)) return denied();
       t.post_status = postStatus;
       await saveTasks(tasks);
       return json({ ok: true, task: t });
@@ -427,11 +436,12 @@ export default {
       // token/secret. Afis = token admin, anggota token = tokennya,
       // nama protected = secret/tokennya. Nama baru yang belum diklaim
       // ditolak (klaim dulu lewat /join).
-      const asked = b.from ? String(b.from).trim() : 'Afis';
-      if (!validName(asked)) return json({ error: 'nama tidak valid (1-30 karakter, huruf/angka/spasi/._-)' }, 400);
+      const askedRaw = b.from ? String(b.from).trim() : 'Afis';
+      if (!validName(askedRaw)) return json({ error: 'nama tidak valid (1-30 karakter, huruf/angka/spasi/._-)' }, 400);
+      const asked = canonicalReserved(askedRaw) || askedRaw;
       if (asked === 'Sistem') return json({ error: 'nama itu hanya untuk pesan sistem' }, 403);
       const kickedList = await loadKicked();
-      if (kickedList.includes(asked)) return json({ error: 'Kamu dikeluarkan dari grup — minta Afis membatalkan kick dulu' }, 403);
+      if (kickedList.some(k => String(k).toLowerCase() === asked.toLowerCase())) return json({ error: 'Kamu dikeluarkan dari grup — minta Afis membatalkan kick dulu' }, 403);
       const members = await loadMembers();
       const authed = await authMember();
       if (asked === 'Afis') {

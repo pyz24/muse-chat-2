@@ -84,18 +84,18 @@ check("POST /admin/afis-token 200 + token 32 hex",
       st == 200 and re.fullmatch(r"[0-9a-f]{32}", admin_tok) is not None)
 ADMIN_H = {"X-Muse-Token": admin_tok}
 
-# --- token join (4 percobaan join, di bawah batas 5/IP/jam) ---
+# --- token join (5 percobaan join, pas batas 5/IP/jam) ---
 st, j = call("POST", W + "/join", {"name": "TesRuang2"})
 tok2 = j.get("token", "") if isinstance(j, dict) else ""
 check("POST /join TesRuang2 200 + token 32 hex",
       st == 200 and re.fullmatch(r"[0-9a-f]{32}", tok2) is not None, str(j)[:100])
 T2_H = {"X-Muse-Token": tok2}
-st, j = call("POST", W + "/join", {"name": "Jirayut"})
-check("POST /join nama protected Jirayut -> 409", st == 409, str(j)[:80])
-st, j = call("POST", W + "/join-protected", {"name": "When", "secret": WHEN_SECRET})
+st, j = call("POST", W + "/join", {"name": "jirayut"})
+check("POST /join nama protected huruf kecil jirayut -> 409", st == 409, str(j)[:80])
+st, j = call("POST", W + "/join-protected", {"name": "when", "secret": WHEN_SECRET})
 tokw = j.get("token", "") if isinstance(j, dict) else ""
-check("POST /join-protected When + secret benar 200",
-      st == 200 and re.fullmatch(r"[0-9a-f]{32}", tokw) is not None, str(j)[:100])
+check("POST /join-protected when huruf kecil + secret benar 200 + nama kanonis When",
+      st == 200 and re.fullmatch(r"[0-9a-f]{32}", tokw) is not None and j.get("name") == "When", str(j)[:100])
 st, j = call("POST", W + "/join-protected", {"name": "Prabowo", "secret": "salah"})
 check("POST /join-protected secret salah -> 403", st == 403, str(j)[:80])
 
@@ -133,9 +133,18 @@ st, j = call("POST", W + "/send", {"from": "TesRuang2", "text": "sudah di-kick"}
 check("POST /send anggota di-kick -> 403", st == 403)
 st, j = call("POST", W + "/unkick", {"name": "TesRuang2"}, ADMIN_H, pace=True)
 check("POST /unkick TesRuang2 oleh admin", st == 200 and j.get("ok") is True)
-st, j = call("POST", W + "/send", {"from": "TesRuang2", "text": "[tes room2c] kembali sesudah unkick"}, T2_H, pace=True)
-check("POST /send sesudah unkick 200", st == 200 and j.get("ok") is True)
-st, j = call("POST", W + "/leave", {"name": "TesRuang2"}, T2_H, pace=True)
+# Kick MENGHAPUS keanggotaan; unkick hanya mencabut larangan — token lama
+# mati, anggota harus gabung lagi dengan token baru (bukan bug, desain).
+st, j = call("POST", W + "/send", {"from": "TesRuang2", "text": "[tes room2c] sesudah unkick tanpa gabung ulang"}, T2_H, pace=True)
+check("POST /send sesudah unkick tanpa gabung ulang -> 403", st == 403)
+st, j = call("POST", W + "/join", {"name": "TesRuang2"})
+tok2b = j.get("token", "") if isinstance(j, dict) else ""
+check("POST /join TesRuang2 lagi sesudah unkick 200 + token 32 hex",
+      st == 200 and re.fullmatch(r"[0-9a-f]{32}", tok2b) is not None, str(j)[:100])
+T2B_H = {"X-Muse-Token": tok2b}
+st, j = call("POST", W + "/send", {"from": "TesRuang2", "text": "[tes room2c] kembali sesudah gabung ulang"}, T2B_H, pace=True)
+check("POST /send sesudah gabung ulang 200", st == 200 and j.get("ok") is True)
+st, j = call("POST", W + "/leave", {"name": "TesRuang2"}, T2B_H, pace=True)
 check("POST /leave TesRuang2", st == 200 and j.get("ok") is True, str(j)[:80])
 st, j = call("POST", W + "/leave", {"name": "When"}, {"X-Muse-Token": tokw}, pace=True)
 check("POST /leave When", st == 200 and j.get("ok") is True, str(j)[:80])
